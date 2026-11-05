@@ -37,6 +37,55 @@ Rid Table::InsertRecord(std::shared_ptr<Record> record, xid_t xid, cid_t cid, bo
   // 找到空间足够的页面后，通过 TablePage 插入记录
   // 返回插入记录的 rid
   // LAB 1 BEGIN
+pageid_t page_id;
+std::unique_ptr<TablePage> table_page;
+//情况一：表中还没有页面
+if(first_page_id_==NULL_PAGE_ID){
+    //创建第一个页面，页面编号从0开始
+    page_id=0;
+    first_page_id_=page_id;
+    //在BufferPool中创建新页面
+    auto page =buffer_pool_.NewPage(db_oid_,oid_,page_id);
+    //使用tablepage初始化页面
+    table_page=std::make_unique<TablePage>(page);
+    table_page->Init();
+
+}else{
+    //情况二：表中已经存在页面
+//从第一个页面开始遍历
+page_id=first_page_id_;
+while(true){
+    //获取当前页面
+    auto page = buffer_pool_.GetPage(db_oid_,oid_,page_id);
+    table_page=std::make_unique<TablePage>(page);
+    //判断当前页面是否有足够的空间
+    if(table_page->GetFreeSpaceSize()>=record->GetSize()){
+        break;
+    }
+    //当前页面空间不足，获取下一个页面编号
+    pageid_t next_page_id=table_page->GetNextPageId();
+    //如果存在下一个页面，则继续遍历
+    if(next_page_id!=NULL_PAGE_ID){
+        page_id=next_page_id;
+        continue;
+    }
+    //当前页面是最后一个页面且空间不足
+    //创建新的页面。页面编号为当前页面编号+1
+    pageid_t new_page_id=page_id+1;
+    auto new_page=buffer_pool_.NewPage(
+        db_oid_,oid_,new_page_id
+    );
+    //将新页面追加到原页面链表末尾
+    table_page->SetNextPageId(new_page_id);
+    //更新当前页面编号
+    page_id=new_page_id;
+    //初始化新页面
+    table_page=std::make_unique<TablePage>(new_page);
+    table_page->Init();
+    break;
+}
+}
+
   return {0, 0};
 }
 
@@ -47,6 +96,18 @@ void Table::DeleteRecord(const Rid &rid, xid_t xid, bool write_log) {
 
   // 使用 TablePage 操作页面
   // LAB 1 BEGIN
+//根据rid获取记录所在的页面
+auto page=buffer_pool_.GetPage(
+    db_oid_,
+    oid_,
+    rid.page_id_
+);
+//使用tablepage操作页面
+TablePage table_page(page);
+//删除指定的slot中的记录
+table_page.DeleteRecord(rid.slot_id_,xid);
+
+
 }
 
 Rid Table::UpdateRecord(const Rid &rid, xid_t xid, cid_t cid, std::shared_ptr<Record> record, bool write_log) {
