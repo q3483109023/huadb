@@ -1,5 +1,8 @@
 #include "table/table_page.h"
 
+#include <algorithm>
+#include <cassert>
+#include <cstring>
 #include <sstream>
 
 namespace huadb {
@@ -28,26 +31,33 @@ void TablePage::Init() {
 }
 
 slotid_t TablePage::InsertRecord(std::shared_ptr<Record> record, xid_t xid, cid_t cid) {
-  // 在记录头添加事务信息（xid 和 cid）
-  // LAB 3 BEGIN
+  // xid、cid 属于实验 3 的 MVCC 事务可见性控制，本实验只保存记录原有的头部。
+  (void)xid;
+  (void)cid;
 
-  // 维护 lower 和 upper 指针
-  // 设置 slots 数组
-  // 将 record 写入 page data
-  // 将 page 标记为 dirty
-  // 返回插入的 slot id
-  // LAB 1 BEGIN
-  return 0;
+  const db_size_t record_size = record->GetSize();
+  assert(GetFreeSpaceSize() >= record_size);
+
+  const slotid_t slot_id = GetRecordCount();
+  *upper_ = static_cast<db_size_t>(*upper_ - record_size);
+
+  slots_[slot_id].offset_ = *upper_;
+  slots_[slot_id].size_ = record_size;
+  *lower_ = static_cast<db_size_t>(*lower_ + sizeof(Slot));
+
+  record->SerializeTo(page_data_ + slots_[slot_id].offset_);
+  page_->SetDirty();
+  return slot_id;
 }
 
 void TablePage::DeleteRecord(slotid_t slot_id, xid_t xid) {
-  // 更改实验 1 的实现，改为通过 xid 标记删除
-  // LAB 3 BEGIN
+  (void)xid;
 
-  // 将 slot_id 对应的 record 标记为删除
-  // 可使用 Record::DeserializeHeaderFrom 函数读取记录头
-  // 将 page 标记为 dirty
-  // LAB 1 BEGIN
+  Record record;
+  record.DeserializeHeaderFrom(page_data_ + slots_[slot_id].offset_);
+  record.SetDeleted(true);
+  record.SerializeHeaderTo(page_data_ + slots_[slot_id].offset_);
+  page_->SetDirty();
 }
 
 void TablePage::UpdateRecordInPlace(const Record &record, slotid_t slot_id) {
@@ -56,26 +66,31 @@ void TablePage::UpdateRecordInPlace(const Record &record, slotid_t slot_id) {
 }
 
 std::shared_ptr<Record> TablePage::GetRecord(Rid rid, const ColumnList &column_list) {
-  // 根据 slot_id 获取 record
-  // 新建 record 并设置 rid
-  // LAB 1 BEGIN
-  return nullptr;
+  auto record = std::make_shared<Record>();
+  record->DeserializeFrom(page_data_ + slots_[rid.slot_id_].offset_, column_list);
+  record->SetRid(rid);
+  return record;
 }
 
 void TablePage::UndoDeleteRecord(slotid_t slot_id) {
-  // 修改 undo delete 的逻辑
-  // LAB 3 BEGIN
-
-  // 清除记录的删除标记
-  // 将页面设为 dirty
-  // LAB 2 BEGIN
+  Record record;
+  record.DeserializeHeaderFrom(page_data_ + slots_[slot_id].offset_);
+  record.SetDeleted(false);
+  record.SerializeHeaderTo(page_data_ + slots_[slot_id].offset_);
+  page_->SetDirty();
 }
 
 void TablePage::RedoInsertRecord(slotid_t slot_id, char *raw_record, db_size_t page_offset, db_size_t record_size) {
-  // 将 raw_record 写入 page data
-  // 注意维护 lower 和 upper 指针，以及 slots 数组
-  // 将页面设为 dirty
-  // LAB 2 BEGIN
+  // 按物理日志中的原始偏移和槽号恢复记录，使 Redo 与原始插入位置完全一致。
+  std::memcpy(page_data_ + page_offset, raw_record, record_size);
+  slots_[slot_id].offset_ = page_offset;
+  slots_[slot_id].size_ = record_size;
+
+  const db_size_t required_lower =
+      static_cast<db_size_t>(PAGE_HEADER_SIZE + (slot_id + 1) * sizeof(Slot));
+  *lower_ = std::max(*lower_, required_lower);
+  *upper_ = std::min(*upper_, page_offset);
+  page_->SetDirty();
 }
 
 db_size_t TablePage::GetRecordCount() const { return (*lower_ - PAGE_HEADER_SIZE) / sizeof(Slot); }

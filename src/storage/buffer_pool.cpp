@@ -25,18 +25,31 @@ std::shared_ptr<Page> BufferPool::GetPage(oid_t db_oid, oid_t table_oid, pageid_
     disk_.ReadPage(Disk::GetFilePath(db_oid, table_oid), page_id, page->GetData());
     AddToBuffer(db_oid, table_oid, page_id, page);
     return page;
-  } else {
-    if (db_oid != SYSTEM_DATABASE_OID) {
-      buffer_strategy_->Access(entry->second);
-    }
-    return buffers[entry->second].page_;
   }
+  if (db_oid != SYSTEM_DATABASE_OID) {
+    buffer_strategy_->Access(entry->second);
+  }
+  return buffers[entry->second].page_;
 }
 
 std::shared_ptr<Page> BufferPool::NewPage(oid_t db_oid, oid_t table_oid, pageid_t page_id) {
   if (page_id == NULL_PAGE_ID) {
     throw DbException("Invalid page id in BufferPool::NewPage");
   }
+
+  // 页号可能因事务回滚而被重新分配。如果对应页帧仍在缓存中，直接复用该帧，
+  // 由调用方的 TablePage::Init() 将其重新初始化；不能再添加一个相同 key 的帧。
+  auto &buffers = (db_oid == SYSTEM_DATABASE_OID) ? systable_buffers_ : buffers_;
+  auto &hashmap = (db_oid == SYSTEM_DATABASE_OID) ? systable_hashmap_ : hashmap_;
+  auto entry = hashmap.find({table_oid, page_id});
+  if (entry != hashmap.end()) {
+    if (db_oid != SYSTEM_DATABASE_OID) {
+      buffer_strategy_->Access(entry->second);
+    }
+    return buffers[entry->second].page_;
+  }
+
+  // 新页直接在内存中创建，不需要先执行磁盘读取。
   auto page = std::make_shared<Page>();
   AddToBuffer(db_oid, table_oid, page_id, page);
   return page;

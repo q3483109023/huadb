@@ -14,7 +14,6 @@ Disk::Disk() {
     CreateDirectory(BASE_PATH);
   }
   ChangeDirectory(BASE_PATH);
-
   if (!FileExists(LOG_NAME)) {
     CreateFile(LOG_NAME);
     std::filesystem::resize_file(LOG_NAME, LOG_SEGMENT_SIZE);
@@ -44,9 +43,6 @@ void Disk::ChangeDirectory(const std::string &path) {
 }
 
 void Disk::CreateDirectory(const std::string &path) { std::filesystem::create_directory(path); }
-
-void Disk::RemoveDirectory(const std::string &path) { std::filesystem::remove_all(path); }
-
 bool Disk::FileExists(const std::string &path) { return std::filesystem::is_regular_file(path); }
 
 bool Disk::EmptyFile(const std::string &path) {
@@ -57,8 +53,8 @@ bool Disk::EmptyFile(const std::string &path) {
 }
 
 void Disk::CreateFile(const std::string &path) { std::ofstream ofs(path); }
-
 void Disk::RemoveFile(const std::string &path) { std::filesystem::remove(path); }
+void Disk::RemoveDirectory(const std::string &path) { std::filesystem::remove_all(path); }
 
 void Disk::OpenFile(const std::string &path) {
   hashmap_[path] = std::fstream(path, std::fstream::in | std::fstream::out | std::fstream::binary);
@@ -83,8 +79,11 @@ void Disk::ReadPage(const std::string &path, pageid_t page_id, char *data) {
   fs.seekg(page_id * DB_PAGE_SIZE);
   fs.read(data, DB_PAGE_SIZE);
   if (fs.gcount() != DB_PAGE_SIZE) {
-    throw DbException(path + " read page " + std::to_string(page_id) + " failed: read " + std::to_string(fs.gcount()) +
-                      " bytes, expected " + std::to_string(DB_PAGE_SIZE) + " bytes");
+    const auto read_size = fs.gcount();
+    // 读取尚未分配的页会触发 EOF。清理流状态，允许随后 NewPage 并写回该页。
+    fs.clear();
+    throw DbException(path + " read page " + std::to_string(page_id) + " failed: read " + std::to_string(read_size) +
+                      " bytes, expected " + std::to_string(DB_PAGE_SIZE));
   }
 }
 

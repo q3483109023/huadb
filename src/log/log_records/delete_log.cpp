@@ -1,5 +1,7 @@
 #include "log/log_records/delete_log.h"
 
+#include "table/table_page.h"
+
 namespace huadb {
 
 DeleteLog::DeleteLog(lsn_t lsn, xid_t xid, lsn_t prev_lsn, oid_t oid, pageid_t page_id, slotid_t slot_id)
@@ -26,6 +28,7 @@ std::shared_ptr<DeleteLog> DeleteLog::DeserializeFrom(lsn_t lsn, const char *dat
   pageid_t page_id;
   slotid_t slot_id;
   size_t offset = 0;
+
   memcpy(&xid, data + offset, sizeof(xid));
   offset += sizeof(xid);
   memcpy(&prev_lsn, data + offset, sizeof(prev_lsn));
@@ -36,22 +39,38 @@ std::shared_ptr<DeleteLog> DeleteLog::DeserializeFrom(lsn_t lsn, const char *dat
   offset += sizeof(page_id);
   memcpy(&slot_id, data + offset, sizeof(slot_id));
   offset += sizeof(slot_id);
+
   return std::make_shared<DeleteLog>(lsn, xid, prev_lsn, oid, page_id, slot_id);
 }
 
 void DeleteLog::Undo(BufferPool &buffer_pool, Catalog &catalog, LogManager &log_manager, lsn_t undo_next_lsn) {
-  // 恢复删除的记录
-  // 通过 catalog_ 获取 db_oid
-  // LAB 2 BEGIN
-}
-
-void DeleteLog::Redo(BufferPool &buffer_pool, Catalog &catalog, LogManager &log_manager) {
-  // 如果 oid_ 不存在，表示该表已经被删除，无需 redo
+  (void)log_manager;
+  (void)undo_next_lsn;
   if (!catalog.TableExists(oid_)) {
     return;
   }
-  // 根据日志信息进行重做
-  // LAB 2 BEGIN
+
+  // 删除操作的逆操作是清除记录头部的 deleted 标记。
+  const oid_t db_oid = catalog.GetDatabaseOid(oid_);
+  auto page = buffer_pool.GetPage(db_oid, oid_, page_id_);
+  TablePage table_page(page);
+  table_page.UndoDeleteRecord(slot_id_);
+}
+
+void DeleteLog::Redo(BufferPool &buffer_pool, Catalog &catalog, LogManager &log_manager) {
+  if (!catalog.TableExists(oid_)) {
+    return;
+  }
+
+  const oid_t db_oid = catalog.GetDatabaseOid(oid_);
+  auto page = buffer_pool.GetPage(db_oid, oid_, page_id_);
+  TablePage table_page(page);
+
+  if (table_page.GetPageLSN() < lsn_) {
+    table_page.DeleteRecord(slot_id_, xid_);
+    table_page.SetPageLSN(lsn_);
+    log_manager.IncrementRedoCount();
+  }
 }
 
 oid_t DeleteLog::GetOid() const { return oid_; }

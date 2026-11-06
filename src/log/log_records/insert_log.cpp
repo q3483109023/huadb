@@ -1,5 +1,7 @@
 #include "log/log_records/insert_log.h"
 
+#include "table/table_page.h"
+
 namespace huadb {
 
 InsertLog::InsertLog(lsn_t lsn, xid_t xid, lsn_t prev_lsn, oid_t oid, pageid_t page_id, slotid_t slot_id,
@@ -10,7 +12,7 @@ InsertLog::InsertLog(lsn_t lsn, xid_t xid, lsn_t prev_lsn, oid_t oid, pageid_t p
       slot_id_(slot_id),
       page_offset_(page_offset),
       record_size_(record_size),
-      record_(record) {
+      record_(nullptr) {
   record_ = new char[record_size_];
   memcpy(record_, record, record_size_);
   size_ +=
@@ -46,6 +48,7 @@ std::shared_ptr<InsertLog> InsertLog::DeserializeFrom(lsn_t lsn, const char *dat
   db_size_t page_offset, record_size;
   char *record;
   size_t offset = 0;
+
   memcpy(&xid, data + offset, sizeof(xid));
   offset += sizeof(xid);
   memcpy(&prev_lsn, data + offset, sizeof(prev_lsn));
@@ -63,24 +66,41 @@ std::shared_ptr<InsertLog> InsertLog::DeserializeFrom(lsn_t lsn, const char *dat
   record = new char[record_size];
   memcpy(record, data + offset, record_size);
   offset += record_size;
+
   auto log = std::make_shared<InsertLog>(lsn, xid, prev_lsn, oid, page_id, slot_id, page_offset, record_size, record);
   delete[] record;
   return log;
 }
 
 void InsertLog::Undo(BufferPool &buffer_pool, Catalog &catalog, LogManager &log_manager, lsn_t undo_next_lsn) {
-  // 将插入的记录删除
-  // 通过 catalog_ 获取 db_oid
-  // LAB 2 BEGIN
-}
-
-void InsertLog::Redo(BufferPool &buffer_pool, Catalog &catalog, LogManager &log_manager) {
-  // 如果 oid_ 不存在，表示该表已经被删除，无需 redo
+  (void)log_manager;
+  (void)undo_next_lsn;
   if (!catalog.TableExists(oid_)) {
     return;
   }
-  // 根据日志信息进行重做
-  // LAB 2 BEGIN
+
+  // 插入操作的逆操作是将对应槽位标记为删除。
+  const oid_t db_oid = catalog.GetDatabaseOid(oid_);
+  auto page = buffer_pool.GetPage(db_oid, oid_, page_id_);
+  TablePage table_page(page);
+  table_page.DeleteRecord(slot_id_, xid_);
+}
+
+void InsertLog::Redo(BufferPool &buffer_pool, Catalog &catalog, LogManager &log_manager) {
+  if (!catalog.TableExists(oid_)) {
+    return;
+  }
+
+  const oid_t db_oid = catalog.GetDatabaseOid(oid_);
+  auto page = buffer_pool.GetPage(db_oid, oid_, page_id_);
+  TablePage table_page(page);
+
+  // PageLSN >= 当前日志 LSN 表示该日志对应的页面修改已经完成，无需重复执行。
+  if (table_page.GetPageLSN() < lsn_) {
+    table_page.RedoInsertRecord(slot_id_, record_, page_offset_, record_size_);
+    table_page.SetPageLSN(lsn_);
+    log_manager.IncrementRedoCount();
+  }
 }
 
 oid_t InsertLog::GetOid() const { return oid_; }
