@@ -37,27 +37,7 @@ slotid_t TablePage::InsertRecord(std::shared_ptr<Record> record, xid_t xid, cid_
   // 将 page 标记为 dirty
   // 返回插入的 slot id
   // LAB 1 BEGIN
-  //获取记录的大小
-  db_size_t record_size=record->GetSize();
-  //确保页面有足够的空间可以容纳记录和一个slot
-  assert(GetFreeSpaceSize()>=record_size);
-  //获取新纪录的slot_id
-  slotid_t slot_id =GetRecordCount();
-  //从页面尾部向前分配空间
-  *upper_-=record_size;
-  //设置slot中的记录偏移量和记录长度
-  slots_[slot_id].offset_=*upper_;
-  slot_[slot_id].size_=record_size;
-  //将记录序列化并写入页面
-  //`page_data_` 是**指向这块页面内存缓冲区起始字节的指针**
-  //把对象序列化写到这个位置
-  record->SerializeTo(page_data_+*upper_);
-  //更新lower,表示slot新增slot
-  *lower_+=sizeof(Slot);
-  //将页面标记为脏页
-  page_->SetDirty();
-
-  return slot_id;
+  return 0;
 }
 
 void TablePage::DeleteRecord(slotid_t slot_id, xid_t xid) {
@@ -68,17 +48,6 @@ void TablePage::DeleteRecord(slotid_t slot_id, xid_t xid) {
   // 可使用 Record::DeserializeHeaderFrom 函数读取记录头
   // 将 page 标记为 dirty
   // LAB 1 BEGIN
-  //获取该记录在页面中的起始位置
-  char *record_data=page_date_+slots_[slot_id].offset_;
-  //读取记录头
-  Record record ;
-record.DeserializeHeaderFrom(record_data);
-//设置删除标记
-record.SetDeleted(true);
-//将修改后的记录头重新写到页面
-record.SerializeHeaderTo(record_data);
-//将页面标记为脏页
-page_->SetDirty();
 }
 
 void TablePage::UpdateRecordInPlace(const Record &record, slotid_t slot_id) {
@@ -90,19 +59,7 @@ std::shared_ptr<Record> TablePage::GetRecord(Rid rid, const ColumnList &column_l
   // 根据 slot_id 获取 record
   // 新建 record 并设置 rid
   // LAB 1 BEGIN
-  //根据slot_id获取记录在页面中的偏移量
-  slotid_t slot_id=rid.slot_is_;
-  assert(slot_id<GetRecordCount());
-  char *record_data=page_data_+slots_[slot_id].offset_;
-//创建一个新的record对象
-auto record=std::make_shared<Record>();
-//根据表结构反序列化记录
-//`column_list` = **列信息列表（表的 schema）**，里面存：这条记录有哪些列、每一列是什么类型、长度等表结构信息。
-反序列化的时候必须靠它，才知道二进制怎么拆成一个个字段。
-record->DeserializeFrom(record_data,column_list);
-//设置记录的Rid
-record->SetRid(rid);
-  return record;
+  return nullptr;
 }
 
 void TablePage::UndoDeleteRecord(slotid_t slot_id) {
