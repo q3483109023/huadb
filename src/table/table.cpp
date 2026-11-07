@@ -1,7 +1,10 @@
 #include "table/table.h"
 
+#include <memory>
+
+#include "common/exceptions.h"
 #include "table/table_page.h"
-//使用的时候using namespace huadb{}，作用就是给这个命名空间中的所有变量打上一个前缀 huadb::
+
 namespace huadb {
 
 Table::Table(BufferPool &buffer_pool, LogManager &log_manager, oid_t oid, oid_t db_oid, ColumnList column_list,
@@ -11,47 +14,102 @@ Table::Table(BufferPool &buffer_pool, LogManager &log_manager, oid_t oid, oid_t 
       oid_(oid),
       db_oid_(db_oid),
       column_list_(std::move(column_list)) {
-  if (new_table || is_empty) {
-    first_page_id_ = NULL_PAGE_ID;
-  } else {
-    first_page_id_ = 0;
-  }
+  first_page_id_ = (new_table || is_empty) ? NULL_PAGE_ID : 0;
 }
-// .h头文件里面声明了类Table以及它的成员函数和成员变量，在这里实现的时候使用Table：：表示函数InsertRecord不是一个全局函数，而是Table类的成员函数
+
 Rid Table::InsertRecord(std::shared_ptr<Record> record, xid_t xid, cid_t cid, bool write_log) {
+  if (!record) {
+    throw DbException("Cannot insert a null record");
+  }
   if (record->GetSize() > MAX_RECORD_SIZE) {
     throw DbException("Record size too large: " + std::to_string(record->GetSize()));
   }
 
-  // 当 write_log 参数为 true 时开启写日志功能
-  // 在插入记录时增加写 InsertLog 过程
-  // 在创建新的页面时增加写 NewPageLog 过程
-  // 设置页面的 page lsn
-  // LAB 2 BEGIN
+  record->SetDeleted(false);
+  record->SetXmin(xid);
+  record->SetXmax(NULL_XID);
+  record->SetCid(cid);
 
-  // 使用 buffer_pool_ 获取页面
-  // 使用 TablePage 类操作记录页面
-  // 遍历表的页面，判断页面是否有足够的空间插入记录，如果没有则通过 buffer_pool_ 创建新页面
-  // 如果 first_page_id_ 为 NULL_PAGE_ID，说明表还没有页面，需要创建新页面
-  // 创建新页面时需设置前一个页面的 next_page_id，并将新页面初始化
-  // 找到空间足够的页面后，通过 TablePage 插入记录
-  // 返回插入记录的 rid
-  // LAB 1 BEGIN
-  return {0, 0};
+  pageid_t page_id = first_page_id_;
+  pageid_t prev_page_id = NULL_PAGE_ID;
+  std::shared_ptr<Page> page;
+  std::unique_ptr<TablePage> table_page;
+
+  // Heap-file scan: pages are linked in increasing page-id order. Records are
+  // appended to an existing page whenever a slot plus the record will fit.
+  while (page_id != NULL_PAGE_ID) {
+    page = buffer_pool_.GetPage(db_oid_, oid_, page_id);
+    table_page = std::make_unique<TablePage>(page);
+    if (table_page->GetFreeSpaceSize() >= record->GetSize()) {
+      break;
+    }
+    prev_page_id = page_id;
+    page_id = table_page->GetNextPageId();
+  }
+
+  if (page_id == NULL_PAGE_ID) {
+    page_id = (prev_page_id == NULL_PAGE_ID) ? 0 : prev_page_id + 1;
+    lsn_t new_page_lsn = NULL_LSN;
+    if (write_log) {
+      new_page_lsn = log_manager_.AppendNewPageLog(xid, oid_, prev_page_id, page_id);
+    }
+
+    page = buffer_pool_.NewPage(db_oid_, oid_, page_id);
+    table_page = std::make_unique<TablePage>(page);
+    table_page->Init();
+    if (new_page_lsn != NULL_LSN) {
+      table_page->SetPageLSN(new_page_lsn);
+    }
+
+    if (prev_page_id == NULL_PAGE_ID) {
+      first_page_id_ = page_id;
+    } else {
+      auto prev_page = buffer_pool_.GetPage(db_oid_, oid_, prev_page_id);
+      TablePage prev_table_page(prev_page);
+      prev_table_page.SetNextPageId(page_id);
+      if (new_page_lsn != NULL_LSN) {
+        prev_table_page.SetPageLSN(new_page_lsn);
+      }
+    }
+  }
+
+  const slotid_t slot_id = static_cast<slotid_t>(table_page->GetRecordCount());
+  lsn_t insert_lsn = NULL_LSN;
+  if (write_log) {
+    const db_size_t record_size = record->GetSize();
+    const db_size_t page_offset = static_cast<db_size_t>(table_page->GetUpper() - record_size);
+    auto raw_record = std::make_unique<char[]>(record_size);
+    record->SerializeTo(raw_record.get());
+    insert_lsn = log_manager_.AppendInsertLog(xid, oid_, page_id, slot_id, page_offset, record_size, raw_record.get());
+  }
+
+  const auto inserted_slot = table_page->InsertRecord(record, xid, cid);
+  if (insert_lsn != NULL_LSN) {
+    table_page->SetPageLSN(insert_lsn);
+  }
+  return {page_id, inserted_slot};
 }
 
 void Table::DeleteRecord(const Rid &rid, xid_t xid, bool write_log) {
-  // 增加写 DeleteLog 过程
-  // 设置页面的 page lsn
-  // LAB 2 BEGIN
+  auto page = buffer_pool_.GetPage(db_oid_, oid_, rid.page_id_);
+  TablePage table_page(page);
+  if (rid.slot_id_ >= table_page.GetRecordCount()) {
+    throw DbException("Invalid record RID in Table::DeleteRecord");
+  }
 
-  // 使用 TablePage 操作页面
-  // LAB 1 BEGIN
+  lsn_t delete_lsn = NULL_LSN;
+  if (write_log) {
+    delete_lsn = log_manager_.AppendDeleteLog(xid, oid_, rid.page_id_, rid.slot_id_);
+  }
+  table_page.DeleteRecord(rid.slot_id_, xid);
+  if (delete_lsn != NULL_LSN) {
+    table_page.SetPageLSN(delete_lsn);
+  }
 }
 
 Rid Table::UpdateRecord(const Rid &rid, xid_t xid, cid_t cid, std::shared_ptr<Record> record, bool write_log) {
   DeleteRecord(rid, xid, write_log);
-  return InsertRecord(record, xid, cid, write_log);
+  return InsertRecord(std::move(record), xid, cid, write_log);
 }
 
 void Table::UpdateRecordInPlace(const Record &record) {
@@ -61,11 +119,9 @@ void Table::UpdateRecordInPlace(const Record &record) {
 }
 
 pageid_t Table::GetFirstPageId() const { return first_page_id_; }
-
+void Table::SetFirstPageId(pageid_t page_id) { first_page_id_ = page_id; }
 oid_t Table::GetOid() const { return oid_; }
-
 oid_t Table::GetDbOid() const { return db_oid_; }
-
 const ColumnList &Table::GetColumnList() const { return column_list_; }
 
 }  // namespace huadb

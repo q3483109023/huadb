@@ -47,11 +47,17 @@ void BufferPool::Flush(bool regular_only) {
     FlushPage(i);
   }
   buffers_.clear();
+  // FlushPage removes all regular mappings. Reset the LRU as well: its frame
+  // numbers are only valid for the current buffers_ vector, and a later refill
+  // must not evict a stale frame left over from before Flush().
+  hashmap_.clear();
+  buffer_strategy_ = std::make_unique<LRUBufferStrategy>();
   if (!regular_only) {
     for (size_t i = 0; i < systable_buffers_.size(); i++) {
       FlushSysTablePage(i);
     }
     systable_buffers_.clear();
+    systable_hashmap_.clear();
   }
 }
 
@@ -60,6 +66,7 @@ void BufferPool::Clear() {
   hashmap_.clear();
   systable_buffers_.clear();
   systable_hashmap_.clear();
+  buffer_strategy_ = std::make_unique<LRUBufferStrategy>();
 }
 
 void BufferPool::AddToBuffer(oid_t db_oid, oid_t table_oid, pageid_t page_id, std::shared_ptr<Page> page) {
@@ -82,7 +89,7 @@ void BufferPool::AddToBuffer(oid_t db_oid, oid_t table_oid, pageid_t page_id, st
 }
 
 void BufferPool::FlushPage(size_t frame_id) {
-  if (frame_id >= BUFFER_SIZE) {
+  if (frame_id >= buffers_.size()) {
     throw DbException("Invalid frame id in BufferPool::FlushPage");
   }
   auto &buffer_entry = buffers_[frame_id];

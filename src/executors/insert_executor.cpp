@@ -1,5 +1,7 @@
 #include "executors/insert_executor.h"
 
+#include "common/exceptions.h"
+
 namespace huadb {
 
 InsertExecutor::InsertExecutor(ExecutorContext &context, std::shared_ptr<const InsertOperator> plan,
@@ -7,6 +9,7 @@ InsertExecutor::InsertExecutor(ExecutorContext &context, std::shared_ptr<const I
     : Executor(context, {std::move(child)}), plan_(std::move(plan)) {}
 
 void InsertExecutor::Init() {
+  finished_ = false;
   children_[0]->Init();
   table_ = context_.GetCatalog().GetTable(plan_->GetTableOid());
   column_list_ = context_.GetCatalog().GetTableColumnList(plan_->GetTableOid());
@@ -15,6 +18,9 @@ void InsertExecutor::Init() {
 std::shared_ptr<Record> InsertExecutor::Next() {
   if (finished_) {
     return nullptr;
+  }
+  if (!context_.GetLockManager().LockTable(context_.GetXid(), LockType::IX, plan_->GetTableOid())) {
+    throw DbException("Cannot acquire table lock");
   }
   uint32_t count = 0;
   while (auto record = children_[0]->Next()) {
@@ -25,9 +31,7 @@ std::shared_ptr<Record> InsertExecutor::Next() {
       values[column_index] = record->GetValue(i);
     }
     auto table_record = std::make_shared<Record>(std::move(values));
-    // 通过 context_ 获取正确的锁，加锁失败时抛出异常
-    // LAB 3 BEGIN
-    auto rid = table_->InsertRecord(std::move(table_record), context_.GetXid(), context_.GetCid(), true);
+    table_->InsertRecord(std::move(table_record), context_.GetXid(), context_.GetCid(), true);
     count++;
   }
   finished_ = true;

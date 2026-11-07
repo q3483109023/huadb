@@ -77,14 +77,17 @@ void Disk::ReadPage(const std::string &path, pageid_t page_id, char *data) {
     OpenFile(path);
   }
   auto &fs = hashmap_[path];
-  if (fs.fail()) {
-    throw DbException("fstream failed in Disk::ReadPage");
-  }
-  fs.seekg(page_id * DB_PAGE_SIZE);
+  // A previous short read (e.g. a page whose NEW_PAGE log is being redone)
+  // sets eofbit/failbit on the stream. Clear it before the next seek so the
+  // subsequent page creation/write is not poisoned by that expected miss.
+  fs.clear();
+  fs.seekg(static_cast<std::streamoff>(page_id) * DB_PAGE_SIZE);
   fs.read(data, DB_PAGE_SIZE);
   if (fs.gcount() != DB_PAGE_SIZE) {
-    throw DbException(path + " read page " + std::to_string(page_id) + " failed: read " + std::to_string(fs.gcount()) +
-                      " bytes, expected " + std::to_string(DB_PAGE_SIZE) + " bytes");
+    const auto bytes_read = fs.gcount();
+    fs.clear();
+    throw DbException(path + " read page " + std::to_string(page_id) + " failed: read " +
+                      std::to_string(bytes_read) + " bytes, expected " + std::to_string(DB_PAGE_SIZE) + " bytes");
   }
 }
 
@@ -99,29 +102,32 @@ void Disk::WritePage(const std::string &path, pageid_t page_id, const char *data
     access_count_++;
   }
   auto &fs = hashmap_[path];
+  fs.clear();
+  fs.seekp(static_cast<std::streamoff>(page_id) * DB_PAGE_SIZE);
+  fs.write(data, DB_PAGE_SIZE);
+  fs.flush();
   if (fs.fail()) {
     throw DbException("fstream failed in Disk::WritePage");
   }
-  fs.seekp(page_id * DB_PAGE_SIZE);
-  fs.write(data, DB_PAGE_SIZE);
-  fs.flush();
 }
 
 void Disk::ReadLog(uint32_t offset, uint32_t count, char *data) {
   if (log_fs_.fail()) {
-    throw DbException("fstream failed in Disk::ReadLog");
+    log_fs_.clear();
   }
   log_fs_.seekg(offset);
   log_fs_.read(data, count);
   if (log_fs_.gcount() != count) {
+    const auto bytes_read = log_fs_.gcount();
+    log_fs_.clear();
     throw DbException("read log failed (offset: " + std::to_string(offset) + ", count: " + std::to_string(count) +
-                      ", read: " + std::to_string(log_fs_.gcount()) + ")");
+                      ", read: " + std::to_string(bytes_read) + ")");
   }
 }
 
 void Disk::WriteLog(uint32_t offset, uint32_t count, const char *data) {
   if (log_fs_.fail()) {
-    throw DbException("fstream failed in Disk::WriteLog");
+    log_fs_.clear();
   }
   if (offset + count > log_segments * LOG_SEGMENT_SIZE) {
     log_segments++;
@@ -130,6 +136,9 @@ void Disk::WriteLog(uint32_t offset, uint32_t count, const char *data) {
   log_fs_.seekp(offset);
   log_fs_.write(data, count);
   log_fs_.flush();
+  if (log_fs_.fail()) {
+    throw DbException("fstream failed in Disk::WriteLog");
+  }
 }
 
 uint32_t Disk::GetAccessCount() const { return access_count_; }

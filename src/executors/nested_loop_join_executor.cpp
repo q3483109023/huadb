@@ -10,14 +10,39 @@ NestedLoopJoinExecutor::NestedLoopJoinExecutor(ExecutorContext &context,
 void NestedLoopJoinExecutor::Init() {
   children_[0]->Init();
   children_[1]->Init();
+  results_.clear();
+  next_result_ = 0;
+  materialized_ = false;
 }
 
 std::shared_ptr<Record> NestedLoopJoinExecutor::Next() {
-  // 从 NestedLoopJoinOperator 中获取连接条件
-  // 使用 OperatorExpression 的 EvaluateJoin 函数判断是否满足 join 条件
-  // 使用 Record 的 Append 函数进行记录的连接
-  // LAB 4 BEGIN
-  return nullptr;
+  if (!materialized_) {
+    std::vector<std::shared_ptr<Record>> left_records;
+    while (auto record = children_[0]->Next()) {
+      left_records.push_back(std::move(record));
+    }
+
+    for (const auto &left_record : left_records) {
+      children_[1]->Init();
+      while (auto right_record = children_[1]->Next()) {
+        if (plan_->join_condition_) {
+          const Value predicate = plan_->join_condition_->EvaluateJoin(left_record, right_record);
+          if (predicate.IsNull() || predicate.GetType() != Type::BOOL || !predicate.GetValue<bool>()) {
+            continue;
+          }
+        }
+        auto joined = std::make_shared<Record>(*left_record);
+        joined->Append(*right_record);
+        results_.push_back(std::move(joined));
+      }
+    }
+    materialized_ = true;
+  }
+
+  if (next_result_ >= results_.size()) {
+    return nullptr;
+  }
+  return results_[next_result_++];
 }
 
 }  // namespace huadb

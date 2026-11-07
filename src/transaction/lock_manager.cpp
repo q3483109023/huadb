@@ -3,36 +3,99 @@
 namespace huadb {
 
 bool LockManager::LockTable(xid_t xid, LockType lock_type, oid_t oid) {
-  // 对数据表加锁，成功加锁返回 true，如果数据表已被其他事务加锁，且锁的类型不相容，返回 false
-  // 如果本事务已经持有该数据表的锁，根据需要升级锁的类型
-  // LAB 3 BEGIN
+  auto &locks = table_locks_[oid];
+  auto self = locks.find(xid);
+  const LockType requested = (self == locks.end()) ? lock_type : Upgrade(self->second, lock_type);
+
+  for (const auto &[other_xid, other_type] : locks) {
+    if (other_xid != xid && !Compatible(requested, other_type)) {
+      return false;
+    }
+  }
+  locks[xid] = requested;
   return true;
 }
 
 bool LockManager::LockRow(xid_t xid, LockType lock_type, oid_t oid, Rid rid) {
-  // 对数据行加锁，成功加锁返回 true，如果数据行已被其他事务加锁，且锁的类型不相容，返回 false
-  // 如果本事务已经持有该数据行的锁，根据需要升级锁的类型
-  // LAB 3 BEGIN
+  const auto key = std::make_tuple(oid, rid.page_id_, rid.slot_id_);
+  auto &locks = row_locks_[key];
+  auto self = locks.find(xid);
+  const LockType requested = (self == locks.end()) ? lock_type : Upgrade(self->second, lock_type);
+
+  for (const auto &[other_xid, other_type] : locks) {
+    if (other_xid != xid && !Compatible(requested, other_type)) {
+      return false;
+    }
+  }
+  locks[xid] = requested;
   return true;
 }
 
 void LockManager::ReleaseLocks(xid_t xid) {
-  // 释放事务 xid 持有的所有锁
-  // LAB 3 BEGIN
+  for (auto table_it = table_locks_.begin(); table_it != table_locks_.end();) {
+    table_it->second.erase(xid);
+    if (table_it->second.empty()) {
+      table_it = table_locks_.erase(table_it);
+    } else {
+      ++table_it;
+    }
+  }
+  for (auto row_it = row_locks_.begin(); row_it != row_locks_.end();) {
+    row_it->second.erase(xid);
+    if (row_it->second.empty()) {
+      row_it = row_locks_.erase(row_it);
+    } else {
+      ++row_it;
+    }
+  }
 }
 
 void LockManager::SetDeadLockType(DeadlockType deadlock_type) { deadlock_type_ = deadlock_type; }
 
 bool LockManager::Compatible(LockType type_a, LockType type_b) const {
-  // 判断锁是否相容
-  // LAB 3 BEGIN
-  return true;
+  // Multiple-granularity lock compatibility matrix (symmetric).
+  switch (type_a) {
+    case LockType::IS:
+      return type_b != LockType::X;
+    case LockType::IX:
+      return type_b == LockType::IS || type_b == LockType::IX;
+    case LockType::S:
+      return type_b == LockType::IS || type_b == LockType::S;
+    case LockType::SIX:
+      return type_b == LockType::IS;
+    case LockType::X:
+      return false;
+  }
+  return false;
 }
 
 LockType LockManager::Upgrade(LockType self, LockType other) const {
-  // 升级锁类型
-  // LAB 3 BEGIN
-  return LockType::IS;
+  if (self == other || other == LockType::IS) {
+    return self;
+  }
+  if (self == LockType::X || other == LockType::X) {
+    return LockType::X;
+  }
+  if (self == LockType::SIX || other == LockType::SIX) {
+    return LockType::SIX;
+  }
+  if ((self == LockType::S && other == LockType::IX) ||
+      (self == LockType::IX && other == LockType::S)) {
+    return LockType::SIX;
+  }
+  if (self == LockType::IS) {
+    return other;
+  }
+  if (other == LockType::IS) {
+    return self;
+  }
+  if (self == LockType::S || other == LockType::S) {
+    return LockType::S;
+  }
+  if (self == LockType::IX || other == LockType::IX) {
+    return LockType::IX;
+  }
+  return self;
 }
 
 }  // namespace huadb

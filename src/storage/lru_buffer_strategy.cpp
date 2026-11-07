@@ -3,17 +3,23 @@
 namespace huadb {
 
 void LRUBufferStrategy::Access(size_t frame_no) {
-  // 缓存页面访问
-  // LAB 1 BEGIN
-
-  return;
-};
+  auto it = positions_.find(frame_no);
+  if (it != positions_.end()) {
+    lru_.erase(it->second);
+    positions_.erase(it);
+  }
+  lru_.push_front(frame_no);
+  positions_[frame_no] = lru_.begin();
+}
 
 size_t LRUBufferStrategy::Evict() {
-  // 缓存页面淘汰，返回淘汰的页面在 buffer pool 中的下标
-  // LAB 1 BEGIN
-  
-  return 0;
+  if (lru_.empty()) {
+    return 0;
+  }
+  const size_t victim = lru_.back();
+  lru_.pop_back();
+  positions_.erase(victim);
+  return victim;
 }
 
 }  // namespace huadb
