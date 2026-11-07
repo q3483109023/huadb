@@ -1,5 +1,7 @@
 #include "executors/lock_rows_executor.h"
 
+#include "common/exceptions.h"
+
 namespace huadb {
 
 LockRowsExecutor::LockRowsExecutor(ExecutorContext &context, std::shared_ptr<const LockRowsOperator> plan,
@@ -10,11 +12,28 @@ void LockRowsExecutor::Init() { children_[0]->Init(); }
 
 std::shared_ptr<Record> LockRowsExecutor::Next() {
   auto record = children_[0]->Next();
-  if (record == nullptr) {
-    return nullptr;
+  if (record == nullptr || plan_->GetLockType() == SelectLockType::NOLOCK) {
+    return record;
   }
-  // 根据 plan_ 的 lock type 获取正确的锁，加锁失败时抛出异常
-  // LAB 3 BEGIN
+
+  const auto xid = context_.GetXid();
+  const auto oid = plan_->GetOid();
+  auto &lock_manager = context_.GetLockManager();
+  LockType table_lock;
+  LockType row_lock;
+  if (plan_->GetLockType() == SelectLockType::SHARE) {
+    table_lock = LockType::IS;
+    row_lock = LockType::S;
+  } else if (plan_->GetLockType() == SelectLockType::UPDATE) {
+    table_lock = LockType::IX;
+    row_lock = LockType::X;
+  } else {
+    throw DbException("Unknown row lock type");
+  }
+
+  if (!lock_manager.LockTable(xid, table_lock, oid) || !lock_manager.LockRow(xid, row_lock, oid, record->GetRid())) {
+    throw DbException("Cannot acquire row lock");
+  }
   return record;
 }
 

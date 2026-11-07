@@ -1,5 +1,7 @@
 #include "executors/delete_executor.h"
 
+#include "common/exceptions.h"
+
 namespace huadb {
 
 DeleteExecutor::DeleteExecutor(ExecutorContext &context, std::shared_ptr<const DeleteOperator> plan,
@@ -16,10 +18,15 @@ std::shared_ptr<Record> DeleteExecutor::Next() {
   }
   uint32_t count = 0;
   while (auto record = children_[0]->Next()) {
-    // 通过 context_ 获取正确的锁，加锁失败时抛出异常
-    // LAB 3 BEGIN
+    if (context_.GetIsolationLevel() == IsolationLevel::SERIALIZABLE) {
+      auto &lock_manager = context_.GetLockManager();
+      if (!lock_manager.LockTable(context_.GetXid(), LockType::IX, table_->GetOid()) ||
+          !lock_manager.LockRow(context_.GetXid(), LockType::X, table_->GetOid(), record->GetRid())) {
+        throw DbException("Cannot acquire lock for DELETE");
+      }
+    }
     table_->DeleteRecord(record->GetRid(), context_.GetXid(), true);
-    count++;
+    ++count;
   }
   finished_ = true;
   return std::make_shared<Record>(std::vector{Value(count)});

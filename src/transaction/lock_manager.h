@@ -1,40 +1,55 @@
 #pragma once
 
+#include <mutex>
+#include <unordered_map>
+
 #include "common/types.h"
 
 namespace huadb {
 
 enum class LockType {
-  IS,   // 意向共享锁
-  IX,   // 意向互斥锁
-  S,    // 共享锁
-  SIX,  // 共享意向互斥锁
-  X,    // 互斥锁
+  IS,   // intention shared
+  IX,   // intention exclusive
+  S,    // shared
+  SIX,  // shared and intention exclusive
+  X,    // exclusive
 };
 
 enum class LockGranularity { TABLE, ROW };
-
-// 高级功能：死锁预防/检测类型
 enum class DeadlockType { NONE, WAIT_DIE, WOUND_WAIT, DETECTION };
 
 class LockManager {
  public:
-  // 获取表级锁
   bool LockTable(xid_t xid, LockType lock_type, oid_t oid);
-  // 获取行级锁
   bool LockRow(xid_t xid, LockType lock_type, oid_t oid, Rid rid);
-
-  // 释放事务申请的全部锁
   void ReleaseLocks(xid_t xid);
-
   void SetDeadLockType(DeadlockType deadlock_type);
 
  private:
-  // 判断锁的相容性
+  struct RowLockKey {
+    oid_t oid_;
+    pageid_t page_id_;
+    slotid_t slot_id_;
+
+    bool operator==(const RowLockKey &other) const {
+      return oid_ == other.oid_ && page_id_ == other.page_id_ && slot_id_ == other.slot_id_;
+    }
+  };
+  struct RowLockKeyHash {
+    size_t operator()(const RowLockKey &key) const {
+      size_t value = std::hash<oid_t>{}(key.oid_);
+      value ^= std::hash<pageid_t>{}(key.page_id_) + 0x9e3779b9 + (value << 6) + (value >> 2);
+      value ^= std::hash<slotid_t>{}(key.slot_id_) + 0x9e3779b9 + (value << 6) + (value >> 2);
+      return value;
+    }
+  };
+
   bool Compatible(LockType type_a, LockType type_b) const;
-  // 实现锁的升级，如共享锁升级为互斥锁，输入两种锁的类型，返回升级后的锁类型
   LockType Upgrade(LockType self, LockType other) const;
 
+  std::mutex mutex_;
+  std::unordered_map<oid_t, std::unordered_map<xid_t, LockType>> table_locks_;
+  std::unordered_map<RowLockKey, std::unordered_map<xid_t, LockType>, RowLockKeyHash> row_locks_;
   DeadlockType deadlock_type_ = DeadlockType::NONE;
 };
 

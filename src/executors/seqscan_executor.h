@@ -1,5 +1,7 @@
 #pragma once
 
+#include <unordered_set>
+
 #include "executors/executor.h"
 #include "operators/seqscan_operator.h"
 
@@ -15,6 +17,8 @@ class SeqScanExecutor : public Executor {
  private:
   std::shared_ptr<const SeqScanOperator> plan_;
   std::unique_ptr<TableScan> scan_;
+  std::unordered_set<xid_t> active_xids_;
+  xid_t snapshot_max_ = NULL_XID;
 };
 
 }  // namespace huadb

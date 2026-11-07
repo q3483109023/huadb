@@ -1,11 +1,14 @@
 #include "table/table_page.h"
 
+#include <cstring>
 #include <sstream>
+
+#include "common/exceptions.h"
 
 namespace huadb {
 
-TablePage::TablePage(std::shared_ptr<Page> page) : page_(page) {
-  page_data_ = page->GetData();
+TablePage::TablePage(std::shared_ptr<Page> page) : page_(std::move(page)) {
+  page_data_ = page_->GetData();
   db_size_t offset = 0;
   page_lsn_ = reinterpret_cast<lsn_t *>(page_data_);
   offset += sizeof(lsn_t);
@@ -28,54 +31,113 @@ void TablePage::Init() {
 }
 
 slotid_t TablePage::InsertRecord(std::shared_ptr<Record> record, xid_t xid, cid_t cid) {
-  // 在记录头添加事务信息（xid 和 cid）
-  // LAB 3 BEGIN
+  if (record == nullptr) {
+    throw DbException("Cannot insert a null record into a table page");
+  }
+  const db_size_t record_size = record->GetSize();
+  if (record_size + sizeof(Slot) > GetFreeSpaceSize() + sizeof(Slot)) {
+    throw DbException("Insufficient free space in table page");
+  }
 
-  // 维护 lower 和 upper 指针
-  // 设置 slots 数组
-  // 将 record 写入 page data
-  // 将 page 标记为 dirty
-  // 返回插入的 slot id
-  // LAB 1 BEGIN
-  return 0;
+  // MVCC version metadata is stored in the fixed-size record header.
+  record->SetDeleted(false);
+  record->SetXmin(xid);
+  record->SetXmax(NULL_XID);
+  record->SetCid(cid);
+
+  const slotid_t slot_id = static_cast<slotid_t>(GetRecordCount());
+  const db_size_t record_offset = *upper_ - record_size;
+  if (record_offset < *lower_ + sizeof(Slot)) {
+    throw DbException("Insufficient free space for slot and record");
+  }
+
+  slots_[slot_id] = {record_offset, record_size};
+  record->SerializeTo(page_data_ + record_offset);
+  *lower_ += sizeof(Slot);
+  *upper_ = record_offset;
+  page_->SetDirty();
+  return slot_id;
 }
 
 void TablePage::DeleteRecord(slotid_t slot_id, xid_t xid) {
-  // 更改实验 1 的实现，改为通过 xid 标记删除
-  // LAB 3 BEGIN
-
-  // 将 slot_id 对应的 record 标记为删除
-  // 可使用 Record::DeserializeHeaderFrom 函数读取记录头
-  // 将 page 标记为 dirty
-  // LAB 1 BEGIN
+  if (slot_id >= GetRecordCount()) {
+    throw DbException("Invalid slot id in TablePage::DeleteRecord");
+  }
+  Record header;
+  header.DeserializeHeaderFrom(page_data_ + slots_[slot_id].offset_);
+  header.SetXmax(xid);
+  header.SerializeHeaderTo(page_data_ + slots_[slot_id].offset_);
+  page_->SetDirty();
 }
 
 void TablePage::UpdateRecordInPlace(const Record &record, slotid_t slot_id) {
+  if (slot_id >= GetRecordCount()) {
+    throw DbException("Invalid slot id in TablePage::UpdateRecordInPlace");
+  }
   record.SerializeTo(page_data_ + slots_[slot_id].offset_);
   page_->SetDirty();
 }
 
 std::shared_ptr<Record> TablePage::GetRecord(Rid rid, const ColumnList &column_list) {
-  // 根据 slot_id 获取 record
-  // 新建 record 并设置 rid
-  // LAB 1 BEGIN
-  return nullptr;
+  if (rid.slot_id_ >= GetRecordCount()) {
+    return nullptr;
+  }
+  const auto &slot = slots_[rid.slot_id_];
+  if (slot.offset_ + slot.size_ > DB_PAGE_SIZE || slot.size_ < RECORD_HEADER_SIZE) {
+    throw DbException("Corrupted slot metadata in TablePage::GetRecord");
+  }
+  auto record = std::make_shared<Record>();
+  const auto bytes_read = record->DeserializeFrom(page_data_ + slot.offset_, column_list);
+  if (bytes_read != slot.size_) {
+    throw DbException("Record size does not match slot size");
+  }
+  record->SetRid(rid);
+  return record;
 }
 
 void TablePage::UndoDeleteRecord(slotid_t slot_id) {
-  // 修改 undo delete 的逻辑
-  // LAB 3 BEGIN
+  if (slot_id >= GetRecordCount()) {
+    throw DbException("Invalid slot id in TablePage::UndoDeleteRecord");
+  }
+  Record header;
+  header.DeserializeHeaderFrom(page_data_ + slots_[slot_id].offset_);
+  header.SetXmax(NULL_XID);
+  header.SetDeleted(false);
+  header.SerializeHeaderTo(page_data_ + slots_[slot_id].offset_);
+  page_->SetDirty();
+}
 
-  // 清除记录的删除标记
-  // 将页面设为 dirty
-  // LAB 2 BEGIN
+void TablePage::UndoInsertRecord(slotid_t slot_id, xid_t xid) {
+  if (slot_id >= GetRecordCount()) {
+    throw DbException("Invalid slot id in TablePage::UndoInsertRecord");
+  }
+  // The basic lab has no transaction-status table or compensation log record.
+  // Invalidate an aborted insert by clearing xmin; deleted_ is deprecated by
+  // Lab 3 and is not used for normal MVCC visibility.
+  Record header;
+  header.DeserializeHeaderFrom(page_data_ + slots_[slot_id].offset_);
+  header.SetXmin(NULL_XID);
+  header.SetXmax(NULL_XID);
+  header.SetDeleted(false);
+  (void)xid;
+  header.SerializeHeaderTo(page_data_ + slots_[slot_id].offset_);
+  page_->SetDirty();
 }
 
 void TablePage::RedoInsertRecord(slotid_t slot_id, char *raw_record, db_size_t page_offset, db_size_t record_size) {
-  // 将 raw_record 写入 page data
-  // 注意维护 lower 和 upper 指针，以及 slots 数组
-  // 将页面设为 dirty
-  // LAB 2 BEGIN
+  if (raw_record == nullptr || page_offset + record_size > DB_PAGE_SIZE || record_size < RECORD_HEADER_SIZE) {
+    throw DbException("Invalid raw record in TablePage::RedoInsertRecord");
+  }
+  slots_[slot_id] = {page_offset, record_size};
+  const db_size_t expected_lower = PAGE_HEADER_SIZE + (slot_id + 1) * sizeof(Slot);
+  if (*lower_ < expected_lower) {
+    *lower_ = expected_lower;
+  }
+  if (*upper_ > page_offset) {
+    *upper_ = page_offset;
+  }
+  std::memcpy(page_data_ + page_offset, raw_record, record_size);
+  page_->SetDirty();
 }
 
 db_size_t TablePage::GetRecordCount() const { return (*lower_ - PAGE_HEADER_SIZE) / sizeof(Slot); }
@@ -91,9 +153,8 @@ db_size_t TablePage::GetUpper() const { return *upper_; }
 db_size_t TablePage::GetFreeSpaceSize() const {
   if (*upper_ < *lower_ + sizeof(Slot)) {
     return 0;
-  } else {
-    return *upper_ - *lower_ - sizeof(Slot);
   }
+  return *upper_ - *lower_ - sizeof(Slot);
 }
 
 void TablePage::SetNextPageId(pageid_t page_id) {

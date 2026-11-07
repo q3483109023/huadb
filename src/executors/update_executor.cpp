@@ -1,5 +1,7 @@
 #include "executors/update_executor.h"
 
+#include "common/exceptions.h"
+
 namespace huadb {
 
 UpdateExecutor::UpdateExecutor(ExecutorContext &context, std::shared_ptr<const UpdateOperator> plan,
@@ -22,10 +24,16 @@ std::shared_ptr<Record> UpdateExecutor::Next() {
       values.push_back(expr->Evaluate(record));
     }
     auto new_record = std::make_shared<Record>(std::move(values));
-    // 通过 context_ 获取正确的锁，加锁失败时抛出异常
-    // LAB 3 BEGIN
-    auto rid = table_->UpdateRecord(record->GetRid(), context_.GetXid(), context_.GetCid(), new_record, true);
-    count++;
+
+    if (context_.GetIsolationLevel() == IsolationLevel::SERIALIZABLE) {
+      auto &lock_manager = context_.GetLockManager();
+      if (!lock_manager.LockTable(context_.GetXid(), LockType::IX, table_->GetOid()) ||
+          !lock_manager.LockRow(context_.GetXid(), LockType::X, table_->GetOid(), record->GetRid())) {
+        throw DbException("Cannot acquire lock for UPDATE");
+      }
+    }
+    table_->UpdateRecord(record->GetRid(), context_.GetXid(), context_.GetCid(), std::move(new_record), true);
+    ++count;
   }
   finished_ = true;
   return std::make_shared<Record>(std::vector{Value(count)});
