@@ -1,5 +1,7 @@
 #include "executors/nested_loop_join_executor.h"
 
+#include "common/exceptions.h"
+
 namespace huadb {
 
 NestedLoopJoinExecutor::NestedLoopJoinExecutor(ExecutorContext &context,
@@ -10,14 +12,41 @@ NestedLoopJoinExecutor::NestedLoopJoinExecutor(ExecutorContext &context,
 void NestedLoopJoinExecutor::Init() {
   children_[0]->Init();
   children_[1]->Init();
+  right_records_.clear();
+  current_left_.reset();
+  next_right_ = 0;
+  if (plan_->join_type_ != JoinType::INNER) {
+    throw DbException("Basic NestedLoopJoin supports INNER JOIN only");
+  }
+  while (auto record = children_[1]->Next()) {
+    right_records_.push_back(std::move(record));
+  }
 }
 
 std::shared_ptr<Record> NestedLoopJoinExecutor::Next() {
-  // 从 NestedLoopJoinOperator 中获取连接条件
-  // 使用 OperatorExpression 的 EvaluateJoin 函数判断是否满足 join 条件
-  // 使用 Record 的 Append 函数进行记录的连接
-  // LAB 4 BEGIN
-  return nullptr;
+  while (true) {
+    if (!current_left_) {
+      current_left_ = children_[0]->Next();
+      next_right_ = 0;
+      if (!current_left_) {
+        return nullptr;
+      }
+    }
+
+    while (next_right_ < right_records_.size()) {
+      const auto &right = right_records_[next_right_++];
+      if (plan_->join_condition_) {
+        const Value predicate = plan_->join_condition_->EvaluateJoin(current_left_, right);
+        if (predicate.IsNull() || !predicate.GetValue<bool>()) {
+          continue;
+        }
+      }
+      auto joined = std::make_shared<Record>(*current_left_);
+      joined->Append(*right);
+      return joined;
+    }
+    current_left_.reset();
+  }
 }
 
 }  // namespace huadb

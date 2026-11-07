@@ -24,16 +24,14 @@ class LogManager {
 
   lsn_t GetNextLSN() const;
 
-  // 清空 log buffer，用于数据库故障模拟
+  // Clear the log buffer to simulate a database crash.
   void Clear();
-
-  // 将日志缓存刷盘
+  // Flush buffered log records to disk.
   void Flush();
-
-  // 将 {oid, page_id} 添加到脏页表
+  // Add a page to the dirty page table.
   void SetDirty(oid_t oid, pageid_t page_id, lsn_t lsn);
 
-  // 追加日志
+  // Append log records.
   lsn_t AppendInsertLog(xid_t xid, oid_t oid, pageid_t page_id, slotid_t slot_id, db_size_t offset, db_size_t size,
                         char *new_record);
   lsn_t AppendDeleteLog(xid_t xid, oid_t oid, pageid_t page_id, slotid_t slot_id);
@@ -42,33 +40,30 @@ class LogManager {
   lsn_t AppendCommitLog(xid_t xid);
   lsn_t AppendRollbackLog(xid_t xid);
 
-  // async: 是否异步刷盘（高级功能）
+  // async is an advanced option; the basic implementation checkpoints synchronously.
   lsn_t Checkpoint(bool async = false);
 
-  // 刷脏页，需维护脏页表
+  // Enforce WAL before flushing a data page, then remove it from the DPT.
   void FlushPage(oid_t table_oid, pageid_t page_id, lsn_t page_lsn);
 
-  // 回滚单个事务
+  // Roll back one active transaction.
   void Rollback(xid_t xid);
+  // Re-apply the logical undo encoded by a durable ROLLBACK record during recovery.
+  void RedoRollback(xid_t xid, lsn_t last_lsn, lsn_t rollback_lsn);
 
-  // 故障恢复
+  // Crash recovery.
   void Recover();
 
-  // Redo 次数递增
   void IncrementRedoCount();
-  // Redo 次数统计
   uint32_t GetRedoCount() const;
 
  private:
-  // 将 lsn 之前的日志刷到磁盘
+  // Flush buffered records up to and including lsn. NULL_LSN means all records.
   void Flush(lsn_t lsn);
 
-  // ARIES 相关函数
-  // 分析阶段，恢复脏页表和活跃事务表
+  // ARIES phases.
   void Analyze();
-  // 重做阶段，恢复未刷盘的脏页
   void Redo();
-  // 恢复阶段，回滚所有活跃事务
   void Undo();
 
   Disk &disk_;
@@ -76,12 +71,10 @@ class LogManager {
   std::shared_ptr<BufferPool> buffer_pool_;
   std::shared_ptr<Catalog> catalog_;
 
-  std::unordered_map<xid_t, lsn_t> att_;        // 活跃事务表
-  std::unordered_map<TablePageid, lsn_t> dpt_;  // 脏页表
+  std::unordered_map<xid_t, lsn_t> att_;
+  std::unordered_map<TablePageid, lsn_t> dpt_;
 
-  // 下一条日志的 lsn
   std::atomic<lsn_t> next_lsn_;
-  // 已经刷到磁盘的最大 lsn
   lsn_t flushed_lsn_;
 
   std::list<std::shared_ptr<LogRecord>> log_buffer_;

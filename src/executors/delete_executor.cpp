@@ -1,5 +1,7 @@
 #include "executors/delete_executor.h"
 
+#include "common/exceptions.h"
+
 namespace huadb {
 
 DeleteExecutor::DeleteExecutor(ExecutorContext &context, std::shared_ptr<const DeleteOperator> plan,
@@ -8,7 +10,13 @@ DeleteExecutor::DeleteExecutor(ExecutorContext &context, std::shared_ptr<const D
   table_ = context_.GetCatalog().GetTable(plan_->GetTableOid());
 }
 
-void DeleteExecutor::Init() { children_[0]->Init(); }
+void DeleteExecutor::Init() {
+  children_[0]->Init();
+  if (context_.GetIsolationLevel() == IsolationLevel::SERIALIZABLE &&
+      !context_.GetLockManager().LockTable(context_.GetXid(), LockType::IX, plan_->GetTableOid())) {
+    throw DbException("Cannot acquire table lock for DELETE");
+  }
+}
 
 std::shared_ptr<Record> DeleteExecutor::Next() {
   if (finished_) {
@@ -16,10 +24,12 @@ std::shared_ptr<Record> DeleteExecutor::Next() {
   }
   uint32_t count = 0;
   while (auto record = children_[0]->Next()) {
-    // 通过 context_ 获取正确的锁，加锁失败时抛出异常
-    // LAB 3 BEGIN
+    if (context_.GetIsolationLevel() == IsolationLevel::SERIALIZABLE &&
+        !context_.GetLockManager().LockRow(context_.GetXid(), LockType::X, plan_->GetTableOid(), record->GetRid())) {
+      throw DbException("Cannot acquire row lock for DELETE");
+    }
     table_->DeleteRecord(record->GetRid(), context_.GetXid(), true);
-    count++;
+    ++count;
   }
   finished_ = true;
   return std::make_shared<Record>(std::vector{Value(count)});

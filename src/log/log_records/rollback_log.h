@@ -11,6 +11,7 @@ class RollbackLog : public LogRecord {
   size_t SerializeTo(char *data) const override;
   static std::shared_ptr<RollbackLog> DeserializeFrom(lsn_t lsn, const char *data);
 
+  void Redo(BufferPool &buffer_pool, Catalog &catalog, LogManager &log_manager) override;
   std::string ToString() const override;
 };
 

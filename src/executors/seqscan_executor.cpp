@@ -1,5 +1,7 @@
 #include "executors/seqscan_executor.h"
 
+#include "common/exceptions.h"
+
 namespace huadb {
 
 SeqScanExecutor::SeqScanExecutor(ExecutorContext &context, std::shared_ptr<const SeqScanOperator> plan)
@@ -8,14 +10,23 @@ SeqScanExecutor::SeqScanExecutor(ExecutorContext &context, std::shared_ptr<const
 void SeqScanExecutor::Init() {
   auto table = context_.GetCatalog().GetTable(plan_->GetTableOid());
   scan_ = std::make_unique<TableScan>(context_.GetBufferPool(), table, Rid{table->GetFirstPageId(), 0});
+
+  if (context_.GetIsolationLevel() == IsolationLevel::READ_COMMITTED) {
+    // Freeze the set of active transactions at statement start.
+    active_xids_ = context_.GetTransactionManager().GetActiveTransactions();
+  } else {
+    // REPEATABLE READ and SERIALIZABLE share the transaction-start snapshot.
+    active_xids_ = context_.GetTransactionManager().GetSnapshot(context_.GetXid());
+  }
+
+  if (context_.GetIsolationLevel() == IsolationLevel::SERIALIZABLE &&
+      !context_.GetLockManager().LockTable(context_.GetXid(), LockType::IS, plan_->GetTableOid())) {
+    throw DbException("Cannot acquire intention-shared table lock for SELECT");
+  }
 }
 
 std::shared_ptr<Record> SeqScanExecutor::Next() {
-  std::unordered_set<xid_t> active_xids;
-  // 根据隔离级别，获取活跃事务的 xid（通过 context_ 获取需要的信息）
-  // 通过 context_ 获取正确的锁，加锁失败时抛出异常
-  // LAB 3 BEGIN
-  return scan_->GetNextRecord(context_.GetXid(), context_.GetIsolationLevel(), context_.GetCid(), active_xids);
+  return scan_->GetNextRecord(context_.GetXid(), context_.GetIsolationLevel(), context_.GetCid(), active_xids_);
 }
 
 }  // namespace huadb

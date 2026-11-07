@@ -1,5 +1,7 @@
 #include "log/log_records/rollback_log.h"
 
+#include "log/log_manager.h"
+
 namespace huadb {
 
 RollbackLog::RollbackLog(lsn_t lsn, xid_t xid, lsn_t prev_lsn) : LogRecord(LogType::ROLLBACK, lsn, xid, prev_lsn) {}
@@ -19,6 +21,12 @@ std::shared_ptr<RollbackLog> RollbackLog::DeserializeFrom(lsn_t lsn, const char 
   memcpy(&prev_lsn, data + offset, sizeof(prev_lsn));
   offset += sizeof(prev_lsn);
   return std::make_shared<RollbackLog>(lsn, xid, prev_lsn);
+}
+
+void RollbackLog::Redo(BufferPool &buffer_pool, Catalog &catalog, LogManager &log_manager) {
+  (void)buffer_pool;
+  (void)catalog;
+  log_manager.RedoRollback(xid_, prev_lsn_, lsn_);
 }
 
 std::string RollbackLog::ToString() const { return fmt::format("RollbackLog\t[{}]", LogRecord::ToString()); }

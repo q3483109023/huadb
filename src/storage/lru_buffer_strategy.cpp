@@ -1,19 +1,27 @@
 #include "storage/lru_buffer_strategy.h"
 
+#include "common/exceptions.h"
+
 namespace huadb {
 
 void LRUBufferStrategy::Access(size_t frame_no) {
-  // 缓存页面访问
-  // LAB 1 BEGIN
-
-  return;
-};
+  auto it = positions_.find(frame_no);
+  if (it != positions_.end()) {
+    recency_.erase(it->second);
+    positions_.erase(it);
+  }
+  recency_.push_front(frame_no);
+  positions_[frame_no] = recency_.begin();
+}
 
 size_t LRUBufferStrategy::Evict() {
-  // 缓存页面淘汰，返回淘汰的页面在 buffer pool 中的下标
-  // LAB 1 BEGIN
-  
-  return 0;
+  if (recency_.empty()) {
+    throw DbException("Cannot evict from an empty LRU buffer strategy");
+  }
+  const size_t victim = recency_.back();
+  recency_.pop_back();
+  positions_.erase(victim);
+  return victim;
 }
 
 }  // namespace huadb

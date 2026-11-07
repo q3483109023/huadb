@@ -1,11 +1,17 @@
 #include "table/table_page.h"
 
+#include <algorithm>
+#include <cassert>
+#include <cstring>
+#include <limits>
 #include <sstream>
+
+#include "common/exceptions.h"
 
 namespace huadb {
 
-TablePage::TablePage(std::shared_ptr<Page> page) : page_(page) {
-  page_data_ = page->GetData();
+TablePage::TablePage(std::shared_ptr<Page> page) : page_(std::move(page)) {
+  page_data_ = page_->GetData();
   db_size_t offset = 0;
   page_lsn_ = reinterpret_cast<lsn_t *>(page_data_);
   offset += sizeof(lsn_t);
@@ -28,54 +34,87 @@ void TablePage::Init() {
 }
 
 slotid_t TablePage::InsertRecord(std::shared_ptr<Record> record, xid_t xid, cid_t cid) {
-  // 在记录头添加事务信息（xid 和 cid）
-  // LAB 3 BEGIN
+  if (!record) {
+    throw DbException("Cannot insert a null record into a table page");
+  }
+  const db_size_t record_size = record->GetSize();
+  if (record_size > GetFreeSpaceSize()) {
+    throw DbException("Not enough free space in table page");
+  }
 
-  // 维护 lower 和 upper 指针
-  // 设置 slots 数组
-  // 将 record 写入 page data
-  // 将 page 标记为 dirty
-  // 返回插入的 slot id
-  // LAB 1 BEGIN
-  return 0;
+  const db_size_t slot_count = GetRecordCount();
+  if (slot_count > std::numeric_limits<slotid_t>::max()) {
+    throw DbException("Table page slot id overflow");
+  }
+
+  // Lab 3 version metadata. deleted_ remains false; xmax_ is the delete marker.
+  record->SetDeleted(false);
+  record->SetXmin(xid);
+  record->SetXmax(NULL_XID);
+  record->SetCid(cid);
+
+  *upper_ = static_cast<db_size_t>(*upper_ - record_size);
+  slots_[slot_count] = Slot{*upper_, record_size};
+  record->SerializeTo(page_data_ + *upper_);
+  *lower_ = static_cast<db_size_t>(*lower_ + sizeof(Slot));
+  page_->SetDirty();
+  return static_cast<slotid_t>(slot_count);
 }
 
 void TablePage::DeleteRecord(slotid_t slot_id, xid_t xid) {
-  // 更改实验 1 的实现，改为通过 xid 标记删除
-  // LAB 3 BEGIN
-
-  // 将 slot_id 对应的 record 标记为删除
-  // 可使用 Record::DeserializeHeaderFrom 函数读取记录头
-  // 将 page 标记为 dirty
-  // LAB 1 BEGIN
+  if (slot_id >= GetRecordCount()) {
+    throw DbException("Slot id out of range in TablePage::DeleteRecord");
+  }
+  Record header;
+  header.DeserializeHeaderFrom(page_data_ + slots_[slot_id].offset_);
+  header.SetXmax(xid);
+  header.SerializeHeaderTo(page_data_ + slots_[slot_id].offset_);
+  page_->SetDirty();
 }
 
 void TablePage::UpdateRecordInPlace(const Record &record, slotid_t slot_id) {
+  if (slot_id >= GetRecordCount()) {
+    throw DbException("Slot id out of range in TablePage::UpdateRecordInPlace");
+  }
   record.SerializeTo(page_data_ + slots_[slot_id].offset_);
   page_->SetDirty();
 }
 
 std::shared_ptr<Record> TablePage::GetRecord(Rid rid, const ColumnList &column_list) {
-  // 根据 slot_id 获取 record
-  // 新建 record 并设置 rid
-  // LAB 1 BEGIN
-  return nullptr;
+  if (rid.slot_id_ >= GetRecordCount()) {
+    throw DbException("Slot id out of range in TablePage::GetRecord");
+  }
+  auto record = std::make_shared<Record>();
+  record->DeserializeFrom(page_data_ + slots_[rid.slot_id_].offset_, column_list);
+  record->SetRid(rid);
+  return record;
 }
 
 void TablePage::UndoDeleteRecord(slotid_t slot_id) {
-  // 修改 undo delete 的逻辑
-  // LAB 3 BEGIN
-
-  // 清除记录的删除标记
-  // 将页面设为 dirty
-  // LAB 2 BEGIN
+  if (slot_id >= GetRecordCount()) {
+    throw DbException("Slot id out of range in TablePage::UndoDeleteRecord");
+  }
+  Record header;
+  header.DeserializeHeaderFrom(page_data_ + slots_[slot_id].offset_);
+  header.SetDeleted(false);
+  header.SetXmax(NULL_XID);
+  header.SerializeHeaderTo(page_data_ + slots_[slot_id].offset_);
+  page_->SetDirty();
 }
 
 void TablePage::RedoInsertRecord(slotid_t slot_id, char *raw_record, db_size_t page_offset, db_size_t record_size) {
-  // 将 raw_record 写入 page data
-  // 注意维护 lower 和 upper 指针，以及 slots 数组
-  // 将页面设为 dirty
-  // LAB 2 BEGIN
+  if (raw_record == nullptr || page_offset < PAGE_HEADER_SIZE ||
+      static_cast<size_t>(page_offset) + record_size > DB_PAGE_SIZE ||
+      PAGE_HEADER_SIZE + (static_cast<size_t>(slot_id) + 1) * sizeof(Slot) > DB_PAGE_SIZE) {
+    throw DbException("Invalid record location in TablePage::RedoInsertRecord");
+  }
+  std::memcpy(page_data_ + page_offset, raw_record, record_size);
+  slots_[slot_id] = Slot{page_offset, record_size};
+  const db_size_t new_lower = static_cast<db_size_t>(PAGE_HEADER_SIZE +
+                                                      (static_cast<size_t>(slot_id) + 1) * sizeof(Slot));
+  *lower_ = std::max(*lower_, new_lower);
+  *upper_ = std::min(*upper_, page_offset);
+  page_->SetDirty();
 }
 
 db_size_t TablePage::GetRecordCount() const { return (*lower_ - PAGE_HEADER_SIZE) / sizeof(Slot); }
@@ -91,9 +130,8 @@ db_size_t TablePage::GetUpper() const { return *upper_; }
 db_size_t TablePage::GetFreeSpaceSize() const {
   if (*upper_ < *lower_ + sizeof(Slot)) {
     return 0;
-  } else {
-    return *upper_ - *lower_ - sizeof(Slot);
   }
+  return static_cast<db_size_t>(*upper_ - *lower_ - sizeof(Slot));
 }
 
 void TablePage::SetNextPageId(pageid_t page_id) {
@@ -124,9 +162,10 @@ std::string TablePage::ToString() const {
     } else if (slots_[i].offset_ + RECORD_HEADER_SIZE >= DB_PAGE_SIZE) {
       oss << "***Error: record offset out of page boundary***" << std::endl;
     } else {
-      RecordHeader header;
-      header.DeserializeFrom(page_data_ + slots_[i].offset_);
-      oss << header.ToString() << std::endl;
+      Record header;
+      header.DeserializeHeaderFrom(page_data_ + slots_[i].offset_);
+      oss << "[deleted: " << header.IsDeleted() << ", xmin: " << header.GetXmin() << ", xmax: " << header.GetXmax()
+          << ", cid: " << header.GetCid() << "]" << std::endl;
     }
   }
   oss << "]\n";
