@@ -1,0 +1,11 @@
+{
+  "C_Cpp.default.cppStandard": "c++17",
+  "C_Cpp.default.cStandard": "c11",
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/build/debug/compile_commands.json",
+  "cmake.buildDirectory": "${workspaceFolder}/build/debug",
+  "cmake.configureSettings": {
+    "CMAKE_BUILD_TYPE": "Debug",
+    "CMAKE_POLICY_VERSION_MINIMUM": "3.5",
+    "SIMPLE_CATALOG": "OFF"
+  }
+}

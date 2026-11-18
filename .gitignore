@@ -1,0 +1,56 @@
+# Local documents and historical material (keep locally, do not publish)
+/docs/
+/archive/
+/lab_sources_code/
+/src_origin/
+/src_for_typecode/
+
+# Build products and CMake cache
+/build/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/compile_commands.json
+/Testing/
+
+# Runtime databases, backups and interactive history
+/huadb_data/
+/huadb_test/
+/huadb_data_backup_*/
+.huadb_history
+
+# Local test outputs
+/yours.log
+/expected.log
+/report.json
+*.log
+
+# Shared VS Code settings are portable; other IDE state stays local
+/.vscode/*
+!/.vscode/settings.json
+!/.vscode/c_cpp_properties.json
+!/.vscode/extensions.json
+.idea/
+*.code-workspace
+
+# OS and editor temporary files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Local credentials and assistant configuration
+.env
+.env.*
+!.env.example
+/.aws/
+/.codex/
+/.agents/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.venv/

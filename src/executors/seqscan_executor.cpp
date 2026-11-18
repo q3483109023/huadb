@@ -1,0 +1,31 @@
+#include "executors/seqscan_executor.h"
+
+#include "common/exceptions.h"
+
+namespace huadb {
+
+SeqScanExecutor::SeqScanExecutor(ExecutorContext &context, std::shared_ptr<const SeqScanOperator> plan)
+    : Executor(context, {}), plan_(std::move(plan)) {}
+
+void SeqScanExecutor::Init() {
+  auto table = context_.GetCatalog().GetTable(plan_->GetTableOid());
+
+  // Shared table intention for a read; exclusive intention for a modifying scan.
+  const LockType table_lock = context_.IsModificationSql() ? LockType::IX : LockType::IS;
+  if (!context_.GetLockManager().LockTable(context_.GetXid(), table_lock, plan_->GetTableOid())) {
+    throw DbException("Cannot acquire table lock");
+  }
+
+  if (context_.GetIsolationLevel() == IsolationLevel::READ_COMMITTED) {
+    active_xids_ = context_.GetTransactionManager().GetActiveTransactions();
+  } else {
+    active_xids_ = context_.GetTransactionManager().GetSnapshot(context_.GetXid());
+  }
+  scan_ = std::make_unique<TableScan>(context_.GetBufferPool(), table, Rid{table->GetFirstPageId(), 0});
+}
+
+std::shared_ptr<Record> SeqScanExecutor::Next() {
+  return scan_->GetNextRecord(context_.GetXid(), context_.GetIsolationLevel(), context_.GetCid(), active_xids_);
+}
+
+}  // namespace huadb

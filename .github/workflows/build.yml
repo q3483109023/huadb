@@ -1,0 +1,23 @@
+name: Course project build and tests
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Debug
+        run: cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+      - name: Build
+        run: cmake --build build/debug --parallel 2
+      - name: Test Labs 0–5
+        run: make lab5
+      - name: Test query observability
+        run: python3 scripts/verify_observability.py
+      - name: Test buffer policies and workloads
+        run: python3 scripts/compare_buffer_strategies.py

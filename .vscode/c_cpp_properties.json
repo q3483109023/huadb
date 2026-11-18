@@ -1,0 +1,19 @@
+{
+  "configurations": [
+    {
+      "name": "HuaDB",
+      "compileCommands": "${workspaceFolder}/build/debug/compile_commands.json",
+      "includePath": [
+        "${workspaceFolder}/src",
+        "${workspaceFolder}/third_party/argparse/include",
+        "${workspaceFolder}/third_party/fmt/include",
+        "${workspaceFolder}/third_party/libfort/lib",
+        "${workspaceFolder}/third_party/libpg_query/include",
+        "${workspaceFolder}/third_party/linenoise"
+      ],
+      "cppStandard": "c++17",
+      "cStandard": "c11"
+    }
+  ],
+  "version": 4
+}
