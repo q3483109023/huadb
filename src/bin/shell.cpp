@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include <filesystem>
 #include <iostream>
 #include <sstream>
@@ -16,6 +18,7 @@ void PlainShell() {
   std::string query;
   auto database = std::make_unique<huadb::DatabaseEngine>();
   auto connection = std::make_unique<huadb::Connection>(*database);
+  HUADB_TRACE("连接就绪", "DatabaseEngine", connection->GetCurrentDatabase());
   while (std::getline(std::cin, query)) {
     try {
       if (query.substr(0, 5) == "crash") {
@@ -34,6 +37,7 @@ void PlainShell() {
         std::ostringstream result;
         auto writer = huadb::SimpleWriter(result);
         connection->SendQuery(query, writer);
+        HUADB_TRACE("终端结果", query, result.str());
         std::cout << result.str();
       }
     } catch (std::exception &e) {
@@ -109,6 +113,7 @@ void LinenoiseShell() {
 }
 
 int main(int argc, char *argv[]) {
+  HUADB_TRACE("启动", "argc=" + std::to_string(argc), argc > 1 && std::string(argv[1]) == "-s" ? "PlainShell" : "LinenoiseShell");
   std::cout << R"(Welcome to HuaDB. Type "\?" or "\h" for help.)" << std::endl;
   if (argc > 1 && strcmp(argv[1], "-s") == 0) {
     PlainShell();

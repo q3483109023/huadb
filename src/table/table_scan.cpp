@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "table/table_scan.h"
 
 #include "common/constants.h"
@@ -66,6 +68,7 @@ std::shared_ptr<Record> TableScan::GetNextRecord(xid_t xid, IsolationLevel isola
       delete_visible = isolation_level == IsolationLevel::READ_COMMITTED || xmax < xid;
     }
     if (!delete_visible) {
+      HUADB_TRACE("可见堆记录", "RID " + std::to_string(current_rid.page_id_) + "/" + std::to_string(current_rid.slot_id_), record->ToString());
       return record;
     }
   }

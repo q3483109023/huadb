@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "optimizer/optimizer.h"
 
 #include <algorithm>
@@ -450,6 +452,7 @@ Optimizer::Optimizer(Catalog &catalog, JoinOrderAlgorithm join_order_algorithm, 
       enable_projection_pushdown_(enable_projection_pushdown) {}
 
 std::shared_ptr<Operator> Optimizer::Optimize(std::shared_ptr<Operator> plan) {
+  HUADB_TRACE("优化输入", "Operator", plan->ToString());
   plan = SplitPredicates(std::move(plan));
   plan = PushDown(std::move(plan));
   plan = ReorderJoin(std::move(plan));

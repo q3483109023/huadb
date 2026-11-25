@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "executors/lock_rows_executor.h"
 
 #include "binder/statements/select_statement.h"
@@ -9,11 +11,17 @@ LockRowsExecutor::LockRowsExecutor(ExecutorContext &context, std::shared_ptr<con
                                    std::shared_ptr<Executor> child)
     : Executor(context, {std::move(child)}), plan_(std::move(plan)) {}
 
-void LockRowsExecutor::Init() { children_[0]->Init(); }
+void LockRowsExecutor::Init() {
+  HUADB_TRACE("初始化", "Operator", plan_->OutputColumns().ToString());
+  children_[0]->Init();
+}
 
 std::shared_ptr<Record> LockRowsExecutor::Next() {
+  HUADB_TRACE("请求一行", "Next()", "");
+  sql_trace::Nest trace_depth;
   auto record = children_[0]->Next();
   if (!record || plan_->GetLockType() == SelectLockType::NOLOCK) {
+    HUADB_TRACE("返回", "Record 或 nullptr", record ? record->ToString() : "nullptr");
     return record;
   }
 
@@ -26,6 +34,7 @@ std::shared_ptr<Record> LockRowsExecutor::Next() {
   if (!context_.GetLockManager().LockRow(context_.GetXid(), row_lock, plan_->GetOid(), record->GetRid())) {
     throw DbException("Cannot acquire row lock");
   }
+  HUADB_TRACE("行锁已授予", record->ToString(), update_lock ? "X" : "S");
   return record;
 }
 

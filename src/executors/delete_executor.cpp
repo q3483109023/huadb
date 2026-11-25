@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "executors/delete_executor.h"
 
 #include "common/exceptions.h"
@@ -11,12 +13,16 @@ DeleteExecutor::DeleteExecutor(ExecutorContext &context, std::shared_ptr<const D
 }
 
 void DeleteExecutor::Init() {
+  HUADB_TRACE("初始化", "Operator", plan_->OutputColumns().ToString());
   finished_ = false;
   children_[0]->Init();
 }
 
 std::shared_ptr<Record> DeleteExecutor::Next() {
+  HUADB_TRACE("请求一行", "Next()", "");
+  sql_trace::Nest trace_depth;
   if (finished_) {
+    HUADB_TRACE("流结束", "", "nullptr");
     return nullptr;
   }
   if (!context_.GetLockManager().LockTable(context_.GetXid(), LockType::IX, plan_->GetTableOid())) {
@@ -28,10 +34,13 @@ std::shared_ptr<Record> DeleteExecutor::Next() {
       throw DbException("Cannot acquire row lock");
     }
     table_->DeleteRecord(record->GetRid(), context_.GetXid(), true);
+    HUADB_TRACE("删除记录", record->ToString(), "标记删除");
     count++;
   }
   finished_ = true;
-  return std::make_shared<Record>(std::vector{Value(count)});
+  auto result = std::make_shared<Record>(std::vector{Value(count)});
+  HUADB_TRACE("返回", "Record 或 nullptr", result->ToString());
+  return result;
 }
 
 }  // namespace huadb

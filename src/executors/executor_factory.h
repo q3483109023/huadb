@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #pragma once
 
 #include <memory>
@@ -25,6 +27,7 @@ namespace huadb {
 class ExecutorFactory {
  public:
   static std::unique_ptr<Executor> CreateExecutor(ExecutorContext &context, std::shared_ptr<const Operator> plan) {
+    HUADB_TRACE("构造执行器", plan->ToString(), plan->OutputColumns().ToString());
     switch (plan->GetType()) {
       case OperatorType::SEQSCAN: {
         auto seqscan_operator = std::dynamic_pointer_cast<const SeqScanOperator>(plan);

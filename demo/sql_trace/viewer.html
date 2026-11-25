@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HuaDB · SQL 执行回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f3;color:#182d2a;font:16px/1.55 system-ui,sans-serif}main{max-width:1320px;margin:auto;padding:30px}h1{font-size:32px;margin:0 0 18px}header,.panel{background:white;border:1px solid #ccd5cf;border-radius:10px;padding:18px}select,input,button{font:inherit;border:1px solid #8da49a;border-radius:5px;padding:6px;background:white;color:inherit}select{max-width:100%}label{display:block;margin-bottom:5px;font-weight:650}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 ui-monospace,monospace;margin:8px 0}#layout{display:grid;grid-template-columns:minmax(300px,2fr) minmax(280px,3fr);gap:15px;margin-top:14px}#events{max-height:55vh;overflow:auto;margin-top:12px}.event{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #ebeeea;border-radius:0;font-size:14px}.event[aria-current=true]{background:#d5efde;color:#063b27;font-weight:700}h2{font-size:20px;margin:0 0 8px}h3{font-size:14px;margin:15px 0 3px;color:#45645b}.data{border-left:3px solid #90bca7;background:#f1f6f2;padding:8px}button{cursor:pointer}button:disabled{opacity:.45}a{color:#176449}#position{margin:0 8px}#search{width:100%}@media(max-width:720px){main{padding:12px}#layout{grid-template-columns:1fr}#events{max-height:24vh}}
+</style>
+<main><h1>HuaDB · SQL 执行回放</h1><header><label for="query">运行阶段或 SQL</label><select id="query"></select><pre id="sql"></pre></header>
+<div id="layout"><section class="panel"><label for="search">查找事件、文件或记录值</label><input id="search" placeholder="例如：过滤判断、orderby、Fay"><div id="events"></div></section>
+<section class="panel"><button id="prev">上一步</button> <span id="position"></span> <button id="next">下一步</button><h2 id="action"></h2><a id="source" target="_blank" rel="noopener"></a><pre id="func"></pre><h3>输入 / 当前状态</h3><pre class="data" id="input"></pre><h3>输出 / 动作结果</h3><pre class="data" id="output"></pre></section></div></main>
+<script>
+const rows = /*EVENTS*/[];
+const el = id => document.getElementById(id);
+const groups = [{title:"程序启动", sql:"shell -s", rows:[]}];
+let selects = 0;
+rows.forEach((row,index) => {
+  if (row[4] === "SQL") {
+    const sql = row[6];
+    let title = sql.slice(0,65);
+    if (sql.startsWith("SELECT s.name")) title = ++selects === 1 ? "主查询 · 默认优化器" : "同一查询 · 归并连接";
+    groups.push({title,sql,rows:[]});
+  }
+  groups[groups.length-1].rows.push({row,index});
+});
+groups.forEach((group,i) => el("query").add(new Option(i+" · "+group.title, i)));
+let visible = [], selected = 0;
+function show(i, scroll) {
+  selected = i;
+  const item = visible[i];
+  const buttons = el("events").children;
+  for (let j=0;j<buttons.length;j++) buttons[j].setAttribute("aria-current",String(j===i));
+  el("prev").disabled = !item || i===0;
+  el("next").disabled = !item || i===visible.length-1;
+  el("position").textContent = item ? (i+1)+" / "+visible.length : "0 / 0";
+  const [depth,line,file,fn,action,input,output] = item ? item.row : [];
+  el("action").textContent = item ? action : "没有匹配事件";
+  el("func").textContent = item ? fn+"() · Next 调用深度 "+depth : "";
+  el("source").textContent = item ? file+":"+line : "";
+  if (item) el("source").href = "https://github.com/q3483109023/huadb/blob/lab5-sql-trace/"+file+"#L"+line;
+  else el("source").removeAttribute("href");
+  el("input").textContent = input || "—";
+  el("output").textContent = output || "—";
+  if (item && scroll) buttons[i].scrollIntoView({block:"nearest"});
+}
+function redraw() {
+  const group = groups[Number(el("query").value)];
+  el("sql").textContent = group.sql;
+  const term = el("search").value.trim().toLowerCase();
+  visible = group.rows.filter(({row})=>row.join(" ").toLowerCase().includes(term));
+  el("events").replaceChildren();
+  visible.forEach(({row,index},i)=>{
+    const b=document.createElement("button"); b.className="event";
+    b.style.paddingLeft=(8+Number(row[0])*9)+"px";
+    b.textContent=(index+1)+"  "+row[4]+" · "+row[2].split("/").pop().split(".")[0];
+    b.onclick=()=>show(i,false); el("events").append(b);
+  });
+  el("events").scrollTop=0; show(0,false);
+}
+el("query").onchange=()=>{el("search").value="";redraw()};
+el("search").oninput=redraw;
+el("prev").onclick=()=>show(selected-1,true);
+el("next").onclick=()=>show(selected+1,true);
+el("query").value=String(Math.max(0,groups.findIndex(g=>g.title==="主查询 · 默认优化器")));
+redraw();
+</script></html>

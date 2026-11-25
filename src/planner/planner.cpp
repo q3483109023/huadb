@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 //===----------------------------------------------------------------------===//
 // Copyright (c) 2019 CMU Database Group
 
@@ -42,6 +44,7 @@ namespace huadb {
 Planner::Planner(ForceJoin force_join) : force_join_(force_join) {}
 
 std::shared_ptr<Operator> Planner::PlanQuery(const Statement &stmt) {
+  HUADB_TRACE("规划入口", "const Statement &", "按语句类型分派");
   switch (stmt.type_) {
     case StatementType::INSERT_STATEMENT:
       return PlanInsert(dynamic_cast<const InsertStatement &>(stmt));

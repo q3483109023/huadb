@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "database/database_engine.h"
 
 #include <exception>
@@ -108,6 +110,7 @@ void DatabaseEngine::ExecuteSql(const std::string &sql, ResultWriter &writer, co
   // 使用 PostgresParser 解析 SQL
   duckdb::PostgresParser parser;
   parser.Parse(sql);
+  HUADB_TRACE("解析", sql, parser.success ? "PGList (parse_tree)" : parser.error_message);
   if (!parser.success) {
     throw DbException(parser.error_message);
   }
@@ -125,6 +128,7 @@ void DatabaseEngine::ExecuteSql(const std::string &sql, ResultWriter &writer, co
   Binder binder(*catalog_);
   for (auto *stmt : statement_nodes) {
     auto statement = binder.BindStatement(stmt);
+    HUADB_TRACE("绑定结果", "PGNode", statement->type_ == StatementType::INSERT_STATEMENT ? "InsertStatement" : statement->ToString());
     if (statement->type_ == StatementType::TRANSACTION_STATEMENT) {
       const auto &transaction_statement = dynamic_cast<TransactionStatement &>(*statement);
       switch (transaction_statement.type_) {
@@ -246,11 +250,13 @@ void DatabaseEngine::ExecuteSql(const std::string &sql, ResultWriter &writer, co
             // 生成查询计划
             Planner planner(force_join_);
             auto plan = planner.PlanQuery(*statement);
+            HUADB_TRACE("初始计划", "Statement", plan->ToString());
 
             if (enable_optimizer_) {
               // 查询计划优化
               Optimizer optimizer(*catalog_, join_order_algorithm_, enable_projection_pushdown_);
               plan = optimizer.Optimize(plan);
+              HUADB_TRACE("优化结果", "Operator", plan->ToString());
             }
 
             // 得到优化后的查询计划后，打印表头
@@ -281,6 +287,7 @@ void DatabaseEngine::ExecuteSql(const std::string &sql, ResultWriter &writer, co
                 writer.WriteCell(value.ToString());
               }
               writer.EndRow();
+              HUADB_TRACE("输出行", record->ToString(), "ResultWriter");
               record_count++;
             }
             writer.EndTable();
@@ -384,6 +391,7 @@ void DatabaseEngine::CloseDatabase() {
 void DatabaseEngine::CreateTable(const std::string &table_name, const ColumnList &column_list, ResultWriter &writer) {
   catalog_->CreateTable(table_name, column_list);
   WriteOneCell("CREATE TABLE", writer);
+  HUADB_TRACE("建表", column_list.ToString(), table_name);
 }
 
 void DatabaseEngine::DescribeTable(const std::string &table_name, ResultWriter &writer) const {
@@ -446,6 +454,7 @@ void DatabaseEngine::Begin(const Connection &connection) {
     auto xid = transaction_manager_->Begin();
     xids_[&connection] = xid;
     log_manager_->AppendBeginLog(xid);
+    HUADB_TRACE("开始事务", "Connection", "xid=" + std::to_string(xid));
   }
 }
 
@@ -455,6 +464,7 @@ void DatabaseEngine::Commit(const Connection &connection) {
   } else {
     log_manager_->AppendCommitLog(xids_[&connection]);
     transaction_manager_->Commit(xids_[&connection]);
+    HUADB_TRACE("结束事务", "xid=" + std::to_string(xids_[&connection]), "已提交");
     xids_.erase(&connection);
   }
 }
@@ -466,6 +476,7 @@ void DatabaseEngine::Rollback(const Connection &connection) {
     log_manager_->Rollback(xids_[&connection]);
     log_manager_->AppendRollbackLog(xids_[&connection]);
     transaction_manager_->Rollback(xids_[&connection]);
+    HUADB_TRACE("结束事务", "xid=" + std::to_string(xids_[&connection]), "已回滚");
     xids_.erase(&connection);
   }
 }

@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "executors/orderby_executor.h"
 
 #include <algorithm>
@@ -9,6 +11,7 @@ OrderByExecutor::OrderByExecutor(ExecutorContext &context, std::shared_ptr<const
     : Executor(context, {std::move(child)}), plan_(std::move(plan)) {}
 
 void OrderByExecutor::Init() {
+  HUADB_TRACE("初始化", "Operator", plan_->OutputColumns().ToString());
   children_[0]->Init();
   records_.clear();
   next_record_ = 0;
@@ -16,6 +19,8 @@ void OrderByExecutor::Init() {
 }
 
 std::shared_ptr<Record> OrderByExecutor::Next() {
+  HUADB_TRACE("请求一行", "Next()", "");
+  sql_trace::Nest trace_depth;
   if (!materialized_) {
     while (auto record = children_[0]->Next()) {
       records_.push_back(std::move(record));
@@ -41,13 +46,21 @@ std::shared_ptr<Record> OrderByExecutor::Next() {
       }
       return false;
     });
+    if (sql_trace::Stream().is_open()) {
+      for (const auto &row : records_) {
+        HUADB_TRACE("排序后", "有序缓冲区", row->ToString());
+      }
+    }
     materialized_ = true;
   }
 
   if (next_record_ >= records_.size()) {
+    HUADB_TRACE("流结束", "", "nullptr");
     return nullptr;
   }
-  return records_[next_record_++];
+  auto result = records_[next_record_++];
+  HUADB_TRACE("返回", "Record 或 nullptr", result->ToString());
+  return result;
 }
 
 }  // namespace huadb

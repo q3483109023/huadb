@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "table/table.h"
 
 #include <memory>
@@ -87,6 +89,7 @@ Rid Table::InsertRecord(std::shared_ptr<Record> record, xid_t xid, cid_t cid, bo
   if (insert_lsn != NULL_LSN) {
     table_page->SetPageLSN(insert_lsn);
   }
+  HUADB_TRACE("写入堆表", record->ToString(), "RID " + std::to_string(page_id) + "/" + std::to_string(inserted_slot));
   return {page_id, inserted_slot};
 }
 

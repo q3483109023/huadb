@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "database/connection.h"
 
 #include "database/database_engine.h"
@@ -7,6 +9,7 @@ namespace huadb {
 Connection::Connection(DatabaseEngine &database) : database_(database) {}
 
 void Connection::SendQuery(const std::string &sql, ResultWriter &writer) const {
+  HUADB_TRACE("SQL", "std::string", sql);
   database_.ExecuteSql(sql, writer, *this);
 }
 

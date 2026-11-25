@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 #include "executors/merge_join_executor.h"
 
 namespace huadb {
@@ -7,6 +9,7 @@ MergeJoinExecutor::MergeJoinExecutor(ExecutorContext &context, std::shared_ptr<c
     : Executor(context, {std::move(left), std::move(right)}), plan_(std::move(plan)) {}
 
 void MergeJoinExecutor::Init() {
+  HUADB_TRACE("初始化", "Operator", plan_->OutputColumns().ToString());
   children_[0]->Init();
   children_[1]->Init();
   results_.clear();
@@ -15,6 +18,8 @@ void MergeJoinExecutor::Init() {
 }
 
 std::shared_ptr<Record> MergeJoinExecutor::Next() {
+  HUADB_TRACE("请求一行", "Next()", "");
+  sql_trace::Nest trace_depth;
   if (!materialized_) {
     std::vector<std::shared_ptr<Record>> left_records;
     std::vector<std::shared_ptr<Record>> right_records;
@@ -78,9 +83,12 @@ std::shared_ptr<Record> MergeJoinExecutor::Next() {
   }
 
   if (next_result_ >= results_.size()) {
+    HUADB_TRACE("流结束", "", "nullptr");
     return nullptr;
   }
-  return results_[next_result_++];
+  auto result = results_[next_result_++];
+  HUADB_TRACE("返回", "Record 或 nullptr", result->ToString());
+  return result;
 }
 
 }  // namespace huadb

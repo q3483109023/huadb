@@ -1,0 +1,15 @@
+CREATE TABLE student (id INT, name VARCHAR(24), team_id INT, score INT);
+CREATE TABLE team (id INT, title VARCHAR(24));
+INSERT INTO team VALUES (10, 'Red'), (20, 'Blue');
+INSERT INTO student VALUES (1, 'Ada', 10, 87), (2, 'Bo', 20, 95), (3, 'Cy', 10, 55), (4, 'Di', 20, 87), (5, 'Eli', 10, 70), (6, 'Fay', 99, 99);
+SELECT s.name AS student_name, t.title AS team_name, s.score AS points FROM student AS s JOIN team AS t ON s.team_id = t.id WHERE s.score >= 60 ORDER BY s.score DESC, s.id ASC LIMIT 2 OFFSET 1;
+SET enable_optimizer = false;
+SET force_join = merge;
+SELECT s.name AS student_name, t.title AS team_name, s.score AS points FROM student AS s JOIN team AS t ON s.team_id = t.id WHERE s.score >= 60 ORDER BY s.score DESC, s.id ASC LIMIT 2 OFFSET 1;
+BEGIN;
+SELECT name FROM student WHERE id = 3 FOR UPDATE;
+UPDATE student SET score = 65 WHERE id = 3;
+DELETE FROM student WHERE id = 6;
+SELECT name, score FROM student WHERE id = 3 OR id = 6 ORDER BY id;
+ROLLBACK;
+SELECT name, score FROM student WHERE id = 3 OR id = 6 ORDER BY id;

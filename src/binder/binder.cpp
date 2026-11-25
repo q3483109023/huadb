@@ -1,3 +1,5 @@
+#include "common/sql_trace.h"
+
 //===--------------------------------------------------------------------------------------------------------------===//
 // Copyright 2018-2023 Stichting DuckDB Foundation
 
@@ -34,6 +36,7 @@
 namespace huadb {
 
 std::unique_ptr<Statement> Binder::BindStatement(duckdb_libpgquery::PGNode *stmt) {
+  HUADB_TRACE("绑定语法节点", "PGNode", NodeTagToString(stmt->type));
   switch (stmt->type) {
     case duckdb_libpgquery::T_PGRawStmt:
       return BindStatement(reinterpret_cast<duckdb_libpgquery::PGRawStmt *>(stmt)->stmt);
