@@ -363,7 +363,7 @@ std::shared_ptr<ColumnValue> Planner::PlanColumnRef(const ColumnRefExpression &e
     }
     if (col_idx_right) {
       auto col_type = column_list_right.GetColumn(*col_idx_right).type_;
-      auto col_size = column_list_left.GetColumn(*col_idx_right).max_size_;
+      auto col_size = column_list_right.GetColumn(*col_idx_right).max_size_;
       return std::make_shared<ColumnValue>(*col_idx_right, col_type, col_name, col_size, false);
     }
     throw DbException(col_name + " not found in PlanColumnRef");
@@ -520,41 +520,44 @@ std::shared_ptr<Operator> Planner::PlanJoin(const JoinRef &ref) {
   auto right = PlanTableRef(*ref.right_);
   const auto join_condition = PlanExpression(*ref.condition_, {left, right});
 
-  if (force_join_ == ForceJoin::MERGE) {
-    if (join_condition->GetExprType() == OperatorExpressionType::COMPARISON) {
-      const auto expr = std::dynamic_pointer_cast<Comparison>(join_condition);
-      if (expr->GetComparisonType() == ComparisonType::EQUAL &&
-          expr->children_[0]->GetExprType() == OperatorExpressionType::COLUMN_VALUE &&
-          expr->children_[1]->GetExprType() == OperatorExpressionType::COLUMN_VALUE) {
-        auto left_key = std::dynamic_pointer_cast<ColumnValue>(expr->children_[0]);
-        auto right_key = std::dynamic_pointer_cast<ColumnValue>(expr->children_[1]);
-        auto column_list = GetJoinColumnList(*left, *right);
-        auto left_column_list = std::make_shared<ColumnList>(left->OutputColumns());
-        auto right_column_list = std::make_shared<ColumnList>(right->OutputColumns());
-        auto left_order =
-            std::make_shared<OrderByOperator>(std::move(left_column_list), std::move(left),
-                                              std::vector<std::pair<OrderByType, std::shared_ptr<OperatorExpression>>>{
-                                                  std::make_pair(OrderByType::ASC, left_key)});
-        auto right_order =
-            std::make_shared<OrderByOperator>(std::move(right_column_list), std::move(right),
-                                              std::vector<std::pair<OrderByType, std::shared_ptr<OperatorExpression>>>{
-                                                  std::make_pair(OrderByType::ASC, right_key)});
-        return std::make_shared<MergeJoinOperator>(std::move(column_list), std::move(left_order),
-                                                   std::move(right_order), std::move(left_key), std::move(right_key),
-                                                   ref.join_type_);
-      }
-    }
-  } else if (force_join_ == ForceJoin::HASH) {
-    if (join_condition->GetExprType() == OperatorExpressionType::COMPARISON) {
-      const auto expr = std::dynamic_pointer_cast<Comparison>(join_condition);
-      if (expr->GetComparisonType() == ComparisonType::EQUAL &&
-          expr->children_[0]->GetExprType() == OperatorExpressionType::COLUMN_VALUE &&
-          expr->children_[1]->GetExprType() == OperatorExpressionType::COLUMN_VALUE) {
-        auto left_key = std::dynamic_pointer_cast<ColumnValue>(expr->children_[0]);
-        auto right_key = std::dynamic_pointer_cast<ColumnValue>(expr->children_[1]);
-        auto column_list = GetJoinColumnList(*left, *right);
-        return std::make_shared<HashJoinOperator>(std::move(column_list), std::move(left), std::move(right),
-                                                  std::move(left_key), std::move(right_key), ref.join_type_);
+  if (force_join_ != ForceJoin::NONE && ref.join_type_ != JoinType::INNER) {
+    throw DbException("Forced merge/hash join supports INNER JOIN only");
+  }
+  if (force_join_ != ForceJoin::NONE &&
+      join_condition->GetExprType() == OperatorExpressionType::COMPARISON) {
+    const auto expr = std::dynamic_pointer_cast<Comparison>(join_condition);
+    if (expr->GetComparisonType() == ComparisonType::EQUAL &&
+        expr->children_[0]->GetExprType() == OperatorExpressionType::COLUMN_VALUE &&
+        expr->children_[1]->GetExprType() == OperatorExpressionType::COLUMN_VALUE) {
+      auto left_key = std::dynamic_pointer_cast<ColumnValue>(expr->children_[0]);
+      auto right_key = std::dynamic_pointer_cast<ColumnValue>(expr->children_[1]);
+      if (left_key->IsLeft() != right_key->IsLeft()) {
+        if (!left_key->IsLeft()) std::swap(left_key, right_key);
+        const auto lt = left_key->GetValueType();
+        const auto rt = right_key->GetValueType();
+        const auto numeric = [](Type t) { return t == Type::INT || t == Type::DOUBLE; };
+        const bool comparable = (numeric(lt) && numeric(rt)) ||
+                                (TypeUtil::IsString(lt) && TypeUtil::IsString(rt));
+        if (force_join_ == ForceJoin::HASH && comparable) {
+          return std::make_shared<HashJoinOperator>(GetJoinColumnList(*left, *right), left, right,
+                                                     left_key, right_key, ref.join_type_);
+        }
+        // Existing sort/merge comparator requires identical key types.
+        if (force_join_ == ForceJoin::MERGE && comparable && lt == rt) {
+          auto column_list = GetJoinColumnList(*left, *right);
+          auto left_column_list = std::make_shared<ColumnList>(left->OutputColumns());
+          auto right_column_list = std::make_shared<ColumnList>(right->OutputColumns());
+          auto left_order = std::make_shared<OrderByOperator>(
+              std::move(left_column_list), left,
+              std::vector<std::pair<OrderByType, std::shared_ptr<OperatorExpression>>>{
+                  {OrderByType::ASC, left_key}});
+          auto right_order = std::make_shared<OrderByOperator>(
+              std::move(right_column_list), right,
+              std::vector<std::pair<OrderByType, std::shared_ptr<OperatorExpression>>>{
+                  {OrderByType::ASC, right_key}});
+          return std::make_shared<MergeJoinOperator>(std::move(column_list), left_order, right_order,
+                                                      left_key, right_key, ref.join_type_);
+        }
       }
     }
   }

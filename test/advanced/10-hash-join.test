@@ -1,0 +1,125 @@
+statement ok
+set enable_optimizer = false;
+
+statement ok
+set force_join = hash;
+
+statement ok
+create table hash_l(id int, tag int);
+
+statement ok
+create table hash_r(id int, tag int);
+
+statement ok
+create table hash_empty(id int, tag int);
+
+statement ok
+insert into hash_l values (2,20),(1,10),(2,21),(null,99),(8,80);
+
+statement ok
+insert into hash_r values (2,200),(2,201),(1,100),(null,999),(9,90);
+
+query
+explain (optimizer) select hash_l.tag, hash_r.tag from hash_l join hash_r on hash_l.id=hash_r.id;
+----
+===Optimizer===
+Projection: ["hash_l.tag", "hash_r.tag"]
+  HashJoin: left=hash_l.id right=hash_r.id
+    SeqScan: hash_l
+    SeqScan: hash_r
+
+query rowsort
+select hash_l.tag, hash_r.tag from hash_l join hash_r on hash_l.id=hash_r.id;
+----
+10 100
+20 200
+20 201
+21 200
+21 201
+
+query rowsort
+select hash_l.tag, hash_r.tag from hash_l join hash_r on hash_r.id=hash_l.id;
+----
+10 100
+20 200
+20 201
+21 200
+21 201
+
+query
+select hash_l.tag, hash_empty.tag from hash_l join hash_empty on hash_l.id=hash_empty.id;
+----
+
+query
+select hash_empty.tag, hash_r.tag from hash_empty join hash_r on hash_empty.id=hash_r.id;
+----
+
+query rowsort
+select hash_l.tag, hash_r.tag from hash_l join hash_r on hash_l.id=hash_l.tag;
+----
+
+statement ok
+create table hash_num(k double);
+
+statement ok
+insert into hash_num values (1.0),(2.0),(2.5);
+
+query rowsort
+select hash_l.tag, hash_num.k from hash_l join hash_num on hash_l.id=hash_num.k;
+----
+10 1
+20 2
+21 2
+
+statement ok
+create table hash_s1(k varchar(20), tag int);
+
+statement ok
+create table hash_s2(k varchar(20), tag int);
+
+statement ok
+insert into hash_s1 values ('a',1),('b',2),('a',3),(null,4);
+
+statement ok
+insert into hash_s2 values ('a',10),('a',11),('c',12),(null,13);
+
+query rowsort
+select hash_s1.tag, hash_s2.tag from hash_s1 join hash_s2 on hash_s1.k=hash_s2.k;
+----
+1 10
+1 11
+3 10
+3 11
+
+statement ok
+set enable_optimizer = true;
+
+query rowsort
+select hash_l.tag, hash_r.tag from hash_l join hash_r on hash_r.id=hash_l.id;
+----
+10 100
+20 200
+20 201
+21 200
+21 201
+
+statement ok
+set force_join = none;
+
+statement ok
+drop table hash_l;
+
+statement ok
+drop table hash_r;
+
+statement ok
+drop table hash_empty;
+
+statement ok
+drop table hash_num;
+
+statement ok
+drop table hash_s1;
+
+statement ok
+drop table hash_s2;
