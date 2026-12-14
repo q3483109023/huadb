@@ -1,0 +1,10 @@
+experiment,workload,size,capacity,method,runs,result_rows_median,scan_rows_median,scan_init_median,scan_next_median,join_rows_median,disk_accesses_median,elapsed_us_median,hits_median,misses_median,evictions_median,hit_rate_median,elapsed_us_stdev
+join,duplicates,1024,128,HashJoin,3,8192,2048,2,2050,8192,228,62110,,,,,394.97383879610726
+join,duplicates,1024,128,MergeJoin,3,8192,2048,2,2050,8192,228,68303,,,,,563.1438537354377
+join,duplicates,1024,128,NestedLoop,3,8192,1049600,1026,1050625,8192,228,5620056,,,,,60761.75526047066
+join,sparse,1024,128,HashJoin,3,512,2048,2,2050,512,228,19309,,,,,4040.7408974097807
+join,sparse,1024,128,MergeJoin,3,512,2048,2,2050,512,228,27710,,,,,401.9788551652935
+join,sparse,1024,128,NestedLoop,3,512,1049600,1026,1050625,512,228,5624035,,,,,18263.618763359395
+join,unique,1024,128,HashJoin,3,1024,2048,2,2050,1024,228,22369,,,,,1870.0385022774265
+join,unique,1024,128,MergeJoin,3,1024,2048,2,2050,1024,228,30360,,,,,468.6964191599221
+join,unique,1024,128,NestedLoop,3,1024,1049600,1026,1050625,1024,228,5707837,,,,,93172.70577266713
