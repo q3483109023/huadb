@@ -1,0 +1,13 @@
+experiment,workload,size,capacity,method,runs,result_rows_median,scan_rows_median,scan_init_median,scan_next_median,join_rows_median,disk_accesses_median,elapsed_us_median,hits_median,misses_median,evictions_median,hit_rate_median,elapsed_us_stdev
+optimizer,join_order,32,16,greedy,3,4,260,11,269,8,9,1943,,,,,22.94195574342635
+optimizer,join_order,32,16,original_order,3,4,1184,67,1249,36,9,7711,,,,,31.32091952673165
+optimizer,join_order,128,16,greedy,3,16,4112,35,4145,32,32,19787,,,,,432.1330813534183
+optimizer,join_order,128,16,original_order,3,16,18560,259,18817,144,32,89791,,,,,13330.425887170048
+optimizer,join_order,256,16,greedy,3,32,16416,67,16481,64,1860,97029,,,,,5350.753591784993
+optimizer,join_order,256,16,original_order,3,32,73984,515,74497,288,7457,406149,,,,,5491.563256487173
+optimizer,pushdown,32,16,optimizer_off,3,4,1056,34,1089,32,8,7225,,,,,139.15578799796052
+optimizer,pushdown,32,16,optimizer_on,3,4,160,6,165,4,8,1252,,,,,55.22982286168708
+optimizer,pushdown,128,16,optimizer_off,3,16,16512,130,16641,128,30,88216,,,,,7432.766129331215
+optimizer,pushdown,128,16,optimizer_on,3,16,2176,18,2193,16,30,10821,,,,,1537.0478196855165
+optimizer,pushdown,256,16,optimizer_off,3,32,65792,258,66049,256,7453,360652,,,,,4944.793355978926
+optimizer,pushdown,256,16,optimizer_on,3,32,8448,34,8481,32,957,49997,,,,,1550.008709652949
