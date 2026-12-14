@@ -541,6 +541,15 @@ void DatabaseEngine::Explain(const Connection &connection, const ExplainStatemen
 void DatabaseEngine::VariableSet(const Connection &connection, const VariableSetStatement &stmt, ResultWriter &writer) {
   if (stmt.variable_ == "buffer_strategy") {
     buffer_pool_->SetStrategy(stmt.value_);
+  } else if (stmt.variable_ == "buffer_capacity") {
+    // Validate before converting so arbitrary SQL strings cannot throw std exceptions.
+    size_t capacity = 0;
+    if (stmt.value_.empty()) throw DbException("Invalid buffer_capacity");
+    for (char c : stmt.value_) {
+      if (c < '0' || c > '9' || capacity > 4096) throw DbException("Invalid buffer_capacity");
+      capacity = capacity * 10 + static_cast<size_t>(c - '0');
+    }
+    buffer_pool_->SetCapacity(capacity);
   } else if (stmt.variable_ == "reset_buffer_stats") {
     if (!String2Bool(stmt.value_)) throw DbException("Use SET reset_buffer_stats = true");
     buffer_pool_->ResetStats();
@@ -570,6 +579,8 @@ void DatabaseEngine::VariableShow(const Connection &connection, const VariableSh
   std::string result;
   if (stmt.variable_ == "buffer_strategy") {
     result = buffer_pool_->GetStrategy();
+  } else if (stmt.variable_ == "buffer_capacity") {
+    result = std::to_string(buffer_pool_->GetCapacity());
   } else if (stmt.variable_ == "buffer_stats") {
     const auto &stats = buffer_pool_->GetStats();
     const auto total = stats.hits + stats.misses;

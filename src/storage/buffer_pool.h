@@ -31,6 +31,8 @@ class BufferPool {
   // Strategy and statistics cover regular tables only. Switching flushes the
   // regular pool through the existing WAL path before installing a new policy.
   void SetStrategy(const std::string &name);
+  void SetCapacity(size_t capacity);
+  size_t GetCapacity() const { return capacity_; }
   const std::string &GetStrategy() const { return strategy_name_; }
   const BufferStats &GetStats() const { return stats_; }
   void ResetStats() { stats_ = {}; }
@@ -48,6 +50,7 @@ class BufferPool {
   void ResetStrategy();
   std::string strategy_name_ = "lru";
   BufferStats stats_;
+  size_t capacity_;
 
   // 将页面加入 buffer pool
   void AddToBuffer(oid_t db_oid, oid_t table_oid, pageid_t page_id, std::shared_ptr<Page> page);

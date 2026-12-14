@@ -8,15 +8,27 @@
 
 namespace huadb {
 
-BufferPool::BufferPool(Disk &disk, LogManager &log_manager) : disk_(disk), log_manager_(log_manager) {
-  buffers_.reserve(BUFFER_SIZE);
-  hashmap_.reserve(BUFFER_SIZE);
+BufferPool::BufferPool(Disk &disk, LogManager &log_manager) : capacity_(BUFFER_SIZE), disk_(disk), log_manager_(log_manager) {
+  buffers_.reserve(capacity_);
+  hashmap_.reserve(capacity_);
   ResetStrategy();
 }
 
 void BufferPool::ResetStrategy() {
   if (strategy_name_ == "clock") buffer_strategy_ = std::make_unique<ClockBufferStrategy>();
   else buffer_strategy_ = std::make_unique<LRUBufferStrategy>();
+}
+
+void BufferPool::SetCapacity(size_t capacity) {
+  // Keep the teaching kernel's original minimum; resize only after WAL-safe flush.
+  if (capacity < BUFFER_SIZE || capacity > 4096) {
+    throw DbException("buffer_capacity must be between 5 and 4096");
+  }
+  if (capacity == capacity_) return;
+  Flush(true);
+  buffers_.reserve(capacity);
+  hashmap_.reserve(capacity);
+  capacity_ = capacity;
 }
 
 void BufferPool::SetStrategy(const std::string &name) {
@@ -91,7 +103,7 @@ void BufferPool::AddToBuffer(oid_t db_oid, oid_t table_oid, pageid_t page_id, st
     systable_hashmap_[{table_oid, page_id}] = systable_buffers_.size();
     systable_buffers_.push_back({db_oid, table_oid, page_id, page});
   } else {
-    if (buffers_.size() == BUFFER_SIZE) {
+    if (buffers_.size() == capacity_) {
       size_t victim = buffer_strategy_->Evict();
       FlushPage(victim);
       ++stats_.evictions;

@@ -1,0 +1,34 @@
+query
+show buffer_capacity;
+----
+5
+
+statement ok
+set buffer_capacity = 16;
+
+query
+show buffer_capacity;
+----
+16
+
+statement ok
+create table capacity_test(id int);
+
+query
+insert into capacity_test values (42);
+----
+1
+
+statement ok
+set buffer_capacity = 5;
+
+query
+select id from capacity_test;
+----
+42
+
+statement error
+set buffer_capacity = 0;
+
+statement ok
+drop table capacity_test;
