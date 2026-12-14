@@ -17,6 +17,10 @@ jobs:
         run: cmake --build build/debug --parallel 2
       - name: Test Labs 0–5
         run: make lab5
+      - name: Test advanced HashJoin and buffer capacity
+        run: ./build/debug/bin/sqllogictest test/advanced/*.test
+      - name: Audit committed benchmark data
+        run: python3 scripts/audit_course_results.py
       - name: Test query observability
         run: python3 scripts/verify_observability.py
       - name: Test buffer policies and workloads
