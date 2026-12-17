@@ -1,0 +1,11 @@
+{
+  "suite": "quick",
+  "runs": 10,
+  "groups": 10,
+  "repeats": 1,
+  "revision": "fa76dbe19fed784779a5289b32d65a6cdb57f602",
+  "build": "build/debug/bin/shell (record build mode separately if changed)",
+  "timing": "executor construction through result formatting; excludes setup and planner; profile enabled",
+  "theory": "cold no-reuse model for NLJ/block; in-memory base-table scans for merge/hash/index, not external algorithms",
+  "temporary_io": "record-file logical reads/writes and bytes; excluded from table_reads"
+}

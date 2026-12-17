@@ -1,0 +1,11 @@
+group,workload,left_rows,right_rows,capacity,policy,block_pages,work_pages,method,repeat,result_rows,scan_rows,scan_init,scan_next,join_rows,disk_accesses,elapsed_us,comparisons,blocks,inner_scans,build_rows,probes,matches,sort_comparisons,work_peak_bytes,index_key_comparisons,hash_calls,hash_key_comparisons,temp_reads,temp_writes,temp_read_bytes,temp_write_bytes,hits,misses,evictions,dirty_writes,table_reads,table_writes,hit_rate,left_pages,right_pages,theory_inner_scans,theory_table_reads,theory_read_delta
+smoke,unique,32,32,5,lru,3,65536,none,1,32,1056,33,1089,32,20,7425,1024,0,32,0,0,32,0,0,0,0,0,0,0,0,0,1168,20,15,0,20,0,0.9831649831649831,4,4,32,132,-112
+smoke,unique,32,32,5,lru,3,65536,merge,1,32,64,2,66,32,8,1309,222,0,1,0,0,32,295,9152,0,0,0,0,0,0,0,64,8,3,0,8,0,0.8888888888888888,4,4,1,8,0
+smoke,unique,32,32,5,lru,3,65536,index,1,32,64,2,66,32,8,1470,0,0,1,32,32,32,0,2560,433,0,0,32,32,768,768,64,8,3,0,8,0,0.8888888888888888,4,4,1,8,0
+smoke,unique,32,32,5,lru,3,65536,block,1,32,160,5,165,32,16,2471,1024,4,4,0,0,32,0,2574,0,0,0,0,0,0,0,164,16,11,0,16,0,0.9111111111111111,4,4,4,20,-4
+smoke,unique,32,32,5,lru,3,65536,hash,1,32,64,2,66,32,8,960,0,0,1,32,32,32,0,11456,0,64,32,0,0,0,0,64,8,3,0,8,0,0.8888888888888888,4,4,1,8,0
+smoke,duplicates,32,32,16,clock,5,65536,none,1,256,1056,33,1089,256,8,7484,1024,0,32,0,0,256,0,0,0,0,0,0,0,0,0,1180,8,0,0,8,0,0.9932659932659933,4,4,32,132,-124
+smoke,duplicates,32,32,16,clock,5,65536,merge,1,256,64,2,66,256,8,2874,334,0,1,0,0,256,300,9152,0,0,0,0,0,0,0,64,8,0,0,8,0,0.8888888888888888,4,4,1,8,0
+smoke,duplicates,32,32,16,clock,5,65536,index,1,256,64,2,66,256,8,3973,0,0,1,32,32,256,0,2560,530,0,0,256,32,6144,768,64,8,0,0,8,0,0.8888888888888888,4,4,1,8,0
+smoke,duplicates,32,32,16,clock,5,65536,block,1,256,96,3,99,256,8,3449,1024,2,2,0,0,256,0,7722,0,0,0,0,0,0,0,100,8,0,0,8,0,0.9259259259259259,4,4,2,12,-4
+smoke,duplicates,32,32,16,clock,5,65536,hash,1,256,64,2,66,256,8,2347,0,0,1,32,32,256,0,11456,0,64,60,0,0,0,0,64,8,0,0,8,0,0.8888888888888888,4,4,1,8,0
