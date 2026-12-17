@@ -1,0 +1,88 @@
+Consolidate compiler generated dependencies of target fort
+Consolidate compiler generated dependencies of target linenoise
+Consolidate compiler generated dependencies of target fmt
+Consolidate compiler generated dependencies of target duckdb_pg_query
+[  2%] Built target linenoise
+[  5%] Built target fort
+[  8%] Built target fmt
+[ 22%] Built target duckdb_pg_query
+Consolidate compiler generated dependencies of target transaction
+Consolidate compiler generated dependencies of target binder
+Consolidate compiler generated dependencies of target catalog
+[ 25%] Built target transaction
+Consolidate compiler generated dependencies of target common
+[ 27%] Built target binder
+[ 28%] Building CXX object src/catalog/CMakeFiles/catalog.dir/simple_catalog.cpp.o
+[ 33%] Built target common
+Consolidate compiler generated dependencies of target database
+[ 35%] Building CXX object src/database/CMakeFiles/database.dir/connection.cpp.o
+Consolidate compiler generated dependencies of target log
+Consolidate compiler generated dependencies of target executors
+[ 36%] Building CXX object src/log/CMakeFiles/log.dir/log_manager.cpp.o
+[ 37%] Building CXX object src/executors/CMakeFiles/executors.dir/aggregate_executor.cpp.o
+[ 38%] Building CXX object src/executors/CMakeFiles/executors.dir/delete_executor.cpp.o
+[ 40%] Building CXX object src/database/CMakeFiles/database.dir/database_engine.cpp.o
+[ 41%] Building CXX object src/catalog/CMakeFiles/catalog.dir/system_catalog.cpp.o
+[ 42%] Building CXX object src/log/CMakeFiles/log.dir/log_record.cpp.o
+[ 43%] Building CXX object src/executors/CMakeFiles/executors.dir/filter_executor.cpp.o
+[ 43%] Built target log
+Consolidate compiler generated dependencies of target log_records
+[ 45%] Building CXX object src/log/log_records/CMakeFiles/log_records.dir/begin_checkpoint_log.cpp.o
+[ 46%] Building CXX object src/executors/CMakeFiles/executors.dir/hash_join_executor.cpp.o
+[ 50%] Built target catalog
+Consolidate compiler generated dependencies of target optimizer
+[ 51%] Building CXX object src/optimizer/CMakeFiles/optimizer.dir/optimizer.cpp.o
+[ 52%] Building CXX object src/log/log_records/CMakeFiles/log_records.dir/begin_log.cpp.o
+[ 53%] Building CXX object src/log/log_records/CMakeFiles/log_records.dir/commit_log.cpp.o
+[ 55%] Building CXX object src/executors/CMakeFiles/executors.dir/insert_executor.cpp.o
+[ 56%] Building CXX object src/log/log_records/CMakeFiles/log_records.dir/delete_log.cpp.o
+[ 56%] Built target database
+Consolidate compiler generated dependencies of target planner
+[ 57%] Building CXX object src/planner/CMakeFiles/planner.dir/planner.cpp.o
+[ 58%] Building CXX object src/executors/CMakeFiles/executors.dir/limit_executor.cpp.o
+[ 60%] Building CXX object src/log/log_records/CMakeFiles/log_records.dir/end_checkpoint_log.cpp.o
+[ 61%] Building CXX object src/executors/CMakeFiles/executors.dir/lock_rows_executor.cpp.o
+[ 62%] Building CXX object src/log/log_records/CMakeFiles/log_records.dir/insert_log.cpp.o
+[ 63%] Building CXX object src/executors/CMakeFiles/executors.dir/merge_join_executor.cpp.o
+[ 65%] Building CXX object src/log/log_records/CMakeFiles/log_records.dir/new_page_log.cpp.o
+[ 65%] Built target optimizer
+Consolidate compiler generated dependencies of target storage
+[ 66%] Building CXX object src/storage/CMakeFiles/storage.dir/buffer_pool.cpp.o
+[ 67%] Building CXX object src/log/log_records/CMakeFiles/log_records.dir/rollback_log.cpp.o
+[ 68%] Building CXX object src/executors/CMakeFiles/executors.dir/nested_loop_join_executor.cpp.o
+[ 68%] Built target log_records
+[ 70%] Building CXX object src/storage/CMakeFiles/storage.dir/disk.cpp.o
+[ 71%] Building CXX object src/executors/CMakeFiles/executors.dir/orderby_executor.cpp.o
+[ 72%] Building CXX object src/executors/CMakeFiles/executors.dir/projection_executor.cpp.o
+[ 75%] Built target storage
+Consolidate compiler generated dependencies of target table
+[ 76%] Building CXX object src/table/CMakeFiles/table.dir/table_page.cpp.o
+[ 77%] Building CXX object src/executors/CMakeFiles/executors.dir/seqscan_executor.cpp.o
+[ 78%] Building CXX object src/executors/CMakeFiles/executors.dir/update_executor.cpp.o
+[ 80%] Building CXX object src/table/CMakeFiles/table.dir/table_scan.cpp.o
+[ 81%] Building CXX object src/executors/CMakeFiles/executors.dir/values_executor.cpp.o
+[ 82%] Building CXX object src/table/CMakeFiles/table.dir/table.cpp.o
+[ 82%] Built target planner
+[ 82%] Built target executors
+[ 85%] Built target table
+[ 86%] Linking CXX static library ../lib/libhuadb.a
+[ 86%] Built target huadb
+Consolidate compiler generated dependencies of target client
+Consolidate compiler generated dependencies of target huadb-parser
+Consolidate compiler generated dependencies of target shell
+Consolidate compiler generated dependencies of target server
+[ 87%] Linking CXX executable ../../bin/client
+[ 88%] Building CXX object src/bin/CMakeFiles/server.dir/server.cpp.o
+[ 90%] Building CXX object src/bin/CMakeFiles/huadb-parser.dir/huadb-parser.cpp.o
+[ 91%] Building CXX object src/bin/CMakeFiles/shell.dir/shell.cpp.o
+[ 92%] Built target client
+Consolidate compiler generated dependencies of target sqllogictest
+[ 93%] Building CXX object test/CMakeFiles/sqllogictest.dir/sqllogictest.cpp.o
+[ 95%] Linking CXX executable ../../bin/server
+[ 96%] Linking CXX executable ../../bin/shell
+[ 96%] Built target shell
+[ 97%] Linking CXX executable ../../bin/huadb-parser
+[ 97%] Built target server
+[ 97%] Built target huadb-parser
+[ 98%] Linking CXX executable ../bin/sqllogictest
+[100%] Built target sqllogictest

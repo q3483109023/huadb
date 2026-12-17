@@ -1,0 +1,11 @@
+PASS smoke unique 32 32 5 lru 3 none 1 rows 32 reads 20 us 7425
+PASS smoke unique 32 32 5 lru 3 merge 1 rows 32 reads 8 us 1309
+PASS smoke unique 32 32 5 lru 3 index 1 rows 32 reads 8 us 1470
+PASS smoke unique 32 32 5 lru 3 block 1 rows 32 reads 16 us 2471
+PASS smoke unique 32 32 5 lru 3 hash 1 rows 32 reads 8 us 960
+PASS smoke duplicates 32 32 16 clock 5 none 1 rows 256 reads 8 us 7484
+PASS smoke duplicates 32 32 16 clock 5 merge 1 rows 256 reads 8 us 2874
+PASS smoke duplicates 32 32 16 clock 5 index 1 rows 256 reads 8 us 3973
+PASS smoke duplicates 32 32 16 clock 5 block 1 rows 256 reads 8 us 3449
+PASS smoke duplicates 32 32 16 clock 5 hash 1 rows 256 reads 8 us 2347
+PASS all 10 runs; results/five_join_20261217_102403/smoke

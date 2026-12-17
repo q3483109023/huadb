@@ -1,0 +1,57 @@
+./build/debug/bin/sqllogictest test/lab{0..5}/*.test
+lab0/10-basic.test [1m[32mPASS[0m
+lab0/20-expression.test [1m[32mPASS[0m
+lab0/30-set_and_show.test [1m[32mPASS[0m
+lab0/40-error.test [1m[32mPASS[0m
+lab1/10-insert.test [1m[32mPASS[0m
+lab1/20-delete.test [1m[32mPASS[0m
+lab1/30-update.test [1m[32mPASS[0m
+lab1/40-database.test [1m[32mPASS[0m
+lab1/50-buffer_pool.test [1m[32mPASS[0m
+lab2/10-rollback.test [1m[32mPASS[0m
+lab2/20-recover.test [1m[32mPASS[0m
+lab2/30-aries.test [1m[32mPASS[0m
+lab3/10-halloween.test [1m[32mPASS[0m
+lab3/20-mvcc_insert.test [1m[32mPASS[0m
+lab3/21-mvcc_delete.test [1m[32mPASS[0m
+lab3/22-mvcc_update.test [1m[32mPASS[0m
+lab3/23-write_skew.test [1m[32mPASS[0m
+lab3/30-repeatable_read.test [1m[32mPASS[0m
+lab3/40-read_committed.test [1m[32mPASS[0m
+lab3/50-lock.test [1m[32mPASS[0m
+lab3/60-mv2pl.test [1m[32mPASS[0m
+lab4/10-limit.test [1m[32mPASS[0m
+lab4/20-order.test [1m[32mPASS[0m
+lab4/30-nested-loop-join.test [1m[32mPASS[0m
+lab4/40-merge-join.test [1m[32mPASS[0m
+lab5/10-filter-pushdown.test [1m[32mPASS[0m
+lab5/20-join-pushdown.test [1m[32mPASS[0m
+lab5/30-join-order.test [1m[32mPASS[0m
+advanced/10-hash-join.test [1m[32mPASS[0m
+advanced/20-buffer-capacity.test [1m[32mPASS[0m
+PASS: default output, profile toggle, optimizer result equivalence, row counts, pushdown trace, greedy decisions
+| workload | strategy | hits | misses | evictions | hit rate |
+| --- | --- | ---: | ---: | ---: | ---: |
+| sequential | lru | 24 | 24 | 19 | 0.500000 |
+| sequential | clock | 24 | 24 | 19 | 0.500000 |
+| hotspot | lru | 100 | 20 | 15 | 0.833333 |
+| hotspot | clock | 98 | 22 | 17 | 0.816667 |
+| cycle_fits | lru | 35 | 5 | 0 | 0.875000 |
+| cycle_fits | clock | 35 | 5 | 0 | 0.875000 |
+PASS: SQL results, counters, dirty eviction, policy switching and restart persistence
+PASS: 27 policy-independent regression cases entered with CLOCK (restart resets engine settings)
+PASS unique
+PASS duplicates
+PASS nulls
+PASS all_null
+PASS empty_left
+PASS empty_right
+PASS both_empty
+PASS no_match
+PASS all_same
+PASS mixed_numeric
+PASS string_keys
+PASS mixed_strings
+PASS random_duplicates
+PASS multi_page
+PASS: 96 five-join correctness/robustness checks (independent multiset oracle)
