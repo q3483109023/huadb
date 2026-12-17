@@ -144,7 +144,7 @@ class Figures:
         edge(a,(4.21,.88),(3.24,.88))
         path(a,[(6.69,.88),(7.18,.88),(7.18,3.55),(7.61,3.55)])
         path(a,[(3.24,3.55),(5.45,3.55),(5.45,1.245)])
-        path(a,[(3.24,2.21),(4.55,2.21),(4.55,.88),(4.21,.88)])
+        path(a,[(3.24,2.21),(4.55,2.21),(4.55,1.245)])
         a.text(6.0,4.04,"Connection-keyed transaction state",fontsize=10,ha="center")
         self.save(f,"P04_engine_objects","schematic","Ownership and selected constructor dependencies; arrows point from dependent to dependency; reverse references omitted.")
         f,a=canvas(11,5)
@@ -271,7 +271,7 @@ class Figures:
             err=np.array([y-np.array([min(z) for z in ranges]),np.array([max(z) for z in ranges])-y])
             a.errorbar(scale,y,yerr=err,color=COLORS[m],marker=MARKERS[m],ls=LINES[m],
                        lw=1.7,ms=5,capsize=3,label=LABELS[m])
-        a.set(yscale="log",xlabel="Records per input table",ylabel="Execution time (ms)",xticks=scale)
+        a.set(yscale="log",xlabel="Records per input table",ylabel="Execution time (ms, log scale)",xticks=scale)
         style(a);a.legend(ncol=2,loc="upper left",frameon=False)
         self.save(f,"P12_scale_runtime","measured","E1; unique keys, LRU 16 pages; median and min-max of three runs. Numeric x spacing, log y.")
         main=[self.get("scale",m,left_rows=1024) for m in METHODS]
@@ -307,16 +307,17 @@ class Figures:
         self.table("P14_block_table",["Outer batch pages","Inner scans","Working set (KiB)","Median (ms)"],
                    [[str(x-2),fmt(v(r,"inner_scans")),f'{v(r,"work_peak_bytes")/1024:.2f}',f"{ms(r):.2f}"] for x,r in zip(b,rs)],"E5; all have 262144 predicate comparisons.")
         caps=[5,16,64,256]
-        f,axs=plt.subplots(1,2,figsize=(10,4.0),layout="constrained")
+        f,axs=plt.subplots(1,2,figsize=(10,4.5))
         for m in METHODS:
             rs=[self.get("cache",m,capacity=c,policy="lru") for c in caps]
             for a,y in zip(axs,([v(r,"table_reads") for r in rs],[ms(r) for r in rs])):
                 a.plot(caps,y,color=COLORS[m],marker=MARKERS[m],ls=LINES[m],lw=1.6,ms=5,label=LABELS[m])
         for a,y,t in zip(axs,["Base-table page reads","Execution time (ms)"],["(a) Page reads","(b) Runtime"]):
-            a.set(xscale="log",yscale="log",xticks=caps,xticklabels=[str(x) for x in caps],xlabel="Buffer capacity (pages)",ylabel=y)
+            a.set(xscale="log",yscale="log",xticks=caps,xticklabels=[str(x) for x in caps],xlabel="Buffer capacity (pages, log scale)",ylabel=y+" (log scale)")
             a.set_title(t,loc="left");style(a)
         # A single legend; several page-read curves coincide exactly.
-        axs[1].legend(frameon=False,fontsize=9,loc="center right")
+        f.legend(*axs[1].get_legend_handles_labels(),frameon=False,fontsize=9,loc="lower center",ncol=5)
+        f.subplots_adjust(left=.10,right=.97,bottom=.23,top=.91,wspace=.34)
         self.save(f,"P15_cache_effect","measured","E4, LRU, 1024 x 1024. Log x/y; coincident read curves are expected.")
         a16=self.get("cache","none",capacity=16,policy="lru");a256=self.get("cache","none",capacity=256,policy="lru")
         self.table("P15_cache_basic",["Metric","16 pages","256 pages"],
@@ -337,7 +338,7 @@ class Figures:
             a.scatter(x,[ms(r) for r in rs],marker=MARKERS[m],color=COLORS[m],s=37,label=LABELS[m])
         sample=[self.get("scale","none",left_rows=512) if w=="unique" else self.get("distribution","none",workload=w) for w in workloads]
         a.set(yscale="log",xticks=np.arange(5),xticklabels=[n+"\nK="+fmt(v(r,"result_rows")) for n,r in zip(names,sample)],
-              ylabel="Execution time (ms)",xlabel="Key distribution and output cardinality K")
+              ylabel="Execution time (ms, log scale)",xlabel="Key distribution and output cardinality K")
         style(a);a.legend(frameon=False,ncol=2,loc="best")
         self.save(f,"P16_distribution_runtime","measured","E2 512 x 512, categorical dot plot, log y. Unique condition reused from E1.")
         ds=[(self.get("scale","hash",left_rows=512) if w=="unique" else self.get("distribution","hash",workload=w),
