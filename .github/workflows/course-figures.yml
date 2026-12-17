@@ -1,0 +1,22 @@
+name: Render academic course figures
+on:
+  push:
+    branches: [course-final]
+    paths:
+      - scripts/plot_course_ppt.py
+      - .github/workflows/course-figures.yml
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'matplotlib>=3.6,<4'
+      - run: python scripts/plot_course_ppt.py --output /tmp/huadb-ppt-figures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: huadb-academic-figures
+          path: /tmp/huadb-ppt-figures
