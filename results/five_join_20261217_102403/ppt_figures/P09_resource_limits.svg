@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="405pt" height="103.104pt" viewBox="0 0 405 103.104" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-17T15:08:45.627213</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 103.104 
+L 405 103.104 
+L 405 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="table_1">
+    <g id="patch_2">
+     <path d="M 7.2 29.376 
+L 80.724706 29.376 
+M 80.724706 7.2 
+L 7.2 7.2 
+M 7.2 29.376 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.8; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_1">
+     <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="43.962353" y="20.885656" transform="rotate(-0 43.962353 20.885656)">Resource</text>
+    </g>
+    <g id="patch_3">
+     <path d="M 80.724706 29.376 
+L 236.964706 29.376 
+M 236.964706 7.2 
+L 80.724706 7.2 
+M 80.724706 29.376 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.8; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_2">
+     <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="158.844706" y="20.886047" transform="rotate(-0 158.844706 20.886047)">Configuration</text>
+    </g>
+    <g id="patch_4">
+     <path d="M 236.964706 29.376 
+L 397.8 29.376 
+M 397.8 7.2 
+L 236.964706 7.2 
+M 236.964706 29.376 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.8; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_3">
+     <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="317.382353" y="20.886047" transform="rotate(-0 317.382353 20.886047)">Meaning</text>
+    </g>
+    <g id="patch_5">
+     <path d="M 7.2 51.552 
+M 80.724706 51.552 
+M 80.724706 29.376 
+M 7.2 29.376 
+M 7.2 51.552 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_4">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="14.552471" y="43.062047" transform="rotate(-0 14.552471 43.062047)">Page capacity</text>
+    </g>
+    <g id="patch_6">
+     <path d="M 80.724706 51.552 
+M 236.964706 51.552 
+M 236.964706 29.376 
+M 80.724706 29.376 
+M 80.724706 51.552 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_5">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="158.844706" y="43.062047" transform="rotate(-0 158.844706 43.062047)">256 B; record limit 230 B</text>
+    </g>
+    <g id="patch_7">
+     <path d="M 236.964706 51.552 
+M 397.8 51.552 
+M 397.8 29.376 
+M 236.964706 29.376 
+M 236.964706 51.552 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_6">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="317.382353" y="43.062047" transform="rotate(-0 317.382353 43.062047)">Stored record / page</text>
+    </g>
+    <g id="patch_8">
+     <path d="M 7.2 73.728 
+M 80.724706 73.728 
+M 80.724706 51.552 
+M 7.2 51.552 
+M 7.2 73.728 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_7">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="14.552471" y="65.238047" transform="rotate(-0 14.552471 65.238047)">BufferPool</text>
+    </g>
+    <g id="patch_9">
+     <path d="M 80.724706 73.728 
+M 236.964706 73.728 
+M 236.964706 51.552 
+M 80.724706 51.552 
+M 80.724706 73.728 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_8">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="158.844706" y="65.238047" transform="rotate(-0 158.844706 65.238047)">Configurable pages; LRU / CLOCK</text>
+    </g>
+    <g id="patch_10">
+     <path d="M 236.964706 73.728 
+M 397.8 73.728 
+M 397.8 51.552 
+M 236.964706 51.552 
+M 236.964706 73.728 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_9">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="317.382353" y="65.238047" transform="rotate(-0 317.382353 65.238047)">Cached base-table pages</text>
+    </g>
+    <g id="patch_11">
+     <path d="M 7.2 95.904 
+L 80.724706 95.904 
+M 80.724706 73.728 
+M 7.2 73.728 
+M 7.2 95.904 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_10">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="14.552471" y="87.414047" transform="rotate(-0 14.552471 87.414047)">Work memory</text>
+    </g>
+    <g id="patch_12">
+     <path d="M 80.724706 95.904 
+L 236.964706 95.904 
+M 236.964706 73.728 
+M 80.724706 73.728 
+M 80.724706 95.904 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_11">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="158.844706" y="87.414047" transform="rotate(-0 158.844706 87.414047)">16 MiB default estimated cap</text>
+    </g>
+    <g id="patch_13">
+     <path d="M 236.964706 95.904 
+L 397.8 95.904 
+M 397.8 73.728 
+M 236.964706 73.728 
+M 236.964706 95.904 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_12">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="317.382353" y="87.414047" transform="rotate(-0 317.382353 87.414047)">Per-operator tracked working set</text>
+    </g>
+   </g>
+  </g>
+ </g>
+</svg>

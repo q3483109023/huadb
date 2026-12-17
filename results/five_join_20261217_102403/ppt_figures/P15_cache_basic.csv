@@ -1,0 +1,4 @@
+﻿Metric,16 pages,256 pages
+Base-table reads,"117,874",228
+Predicate comparisons,"1,048,576","1,048,576"
+Runtime (ms),5760.62,5023.05

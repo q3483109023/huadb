@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="405pt" height="147.456pt" viewBox="0 0 405 147.456" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-17T15:08:45.984446</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 147.456 
+L 405 147.456 
+L 405 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="table_1">
+    <g id="patch_2">
+     <path d="M 7.2 29.376 
+L 68.470588 29.376 
+M 68.470588 7.2 
+L 7.2 7.2 
+M 7.2 29.376 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.8; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_1">
+     <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="37.835294" y="20.886047" transform="rotate(-0 37.835294 20.886047)">Lab</text>
+    </g>
+    <g id="patch_3">
+     <path d="M 68.470588 29.376 
+L 397.8 29.376 
+M 397.8 7.2 
+L 68.470588 7.2 
+M 68.470588 29.376 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.8; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_2">
+     <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="233.135294" y="20.886047" transform="rotate(-0 233.135294 20.886047)">Implementation area</text>
+    </g>
+    <g id="patch_4">
+     <path d="M 7.2 51.552 
+M 68.470588 51.552 
+M 68.470588 29.376 
+M 7.2 29.376 
+M 7.2 51.552 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_3">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="13.327059" y="43.062047" transform="rotate(-0 13.327059 43.062047)">Lab 1</text>
+    </g>
+    <g id="patch_5">
+     <path d="M 68.470588 51.552 
+M 397.8 51.552 
+M 397.8 29.376 
+M 68.470588 29.376 
+M 68.470588 51.552 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_4">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="233.135294" y="43.062047" transform="rotate(-0 233.135294 43.062047)">Pages, records, buffer management</text>
+    </g>
+    <g id="patch_6">
+     <path d="M 7.2 73.728 
+M 68.470588 73.728 
+M 68.470588 51.552 
+M 7.2 51.552 
+M 7.2 73.728 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_5">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="13.327059" y="65.238047" transform="rotate(-0 13.327059 65.238047)">Lab 2</text>
+    </g>
+    <g id="patch_7">
+     <path d="M 68.470588 73.728 
+M 397.8 73.728 
+M 397.8 51.552 
+M 68.470588 51.552 
+M 68.470588 73.728 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_6">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="233.135294" y="65.238047" transform="rotate(-0 233.135294 65.238047)">WAL, rollback, ARIES recovery</text>
+    </g>
+    <g id="patch_8">
+     <path d="M 7.2 95.904 
+M 68.470588 95.904 
+M 68.470588 73.728 
+M 7.2 73.728 
+M 7.2 95.904 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_7">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="13.327059" y="87.414047" transform="rotate(-0 13.327059 87.414047)">Lab 3</text>
+    </g>
+    <g id="patch_9">
+     <path d="M 68.470588 95.904 
+M 397.8 95.904 
+M 397.8 73.728 
+M 68.470588 73.728 
+M 68.470588 95.904 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_8">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="233.135294" y="87.414047" transform="rotate(-0 233.135294 87.414047)">MVCC, locks, transaction isolation</text>
+    </g>
+    <g id="patch_10">
+     <path d="M 7.2 118.08 
+M 68.470588 118.08 
+M 68.470588 95.904 
+M 7.2 95.904 
+M 7.2 118.08 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_9">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="13.327059" y="109.590047" transform="rotate(-0 13.327059 109.590047)">Lab 4</text>
+    </g>
+    <g id="patch_11">
+     <path d="M 68.470588 118.08 
+M 397.8 118.08 
+M 397.8 95.904 
+M 68.470588 95.904 
+M 68.470588 118.08 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_10">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="233.135294" y="109.590047" transform="rotate(-0 233.135294 109.590047)">Iterator execution, sorting, joins</text>
+    </g>
+    <g id="patch_12">
+     <path d="M 7.2 140.256 
+L 68.470588 140.256 
+M 68.470588 118.08 
+M 7.2 118.08 
+M 7.2 140.256 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_11">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="13.327059" y="131.766047" transform="rotate(-0 13.327059 131.766047)">Lab 5</text>
+    </g>
+    <g id="patch_13">
+     <path d="M 68.470588 140.256 
+L 397.8 140.256 
+M 397.8 118.08 
+M 68.470588 118.08 
+M 68.470588 140.256 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_12">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="233.135294" y="131.766047" transform="rotate(-0 233.135294 131.766047)">Predicate / join pushdown, join ordering</text>
+    </g>
+   </g>
+  </g>
+ </g>
+</svg>

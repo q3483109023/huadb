@@ -1,0 +1,6 @@
+﻿Algorithm,Inner scans,Scan output rows,Base-table reads
+Basic NLJ,"1,024","1,049,600","117,874"
+Block NLJ,38,"39,936","4,483"
+Indexed NLJ,1,"2,048",228
+Sort-Merge,1,"2,048",228
+Hash Join,1,"2,048",228

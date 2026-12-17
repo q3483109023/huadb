@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="405pt" height="169.632pt" viewBox="0 0 405 169.632" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-17T15:08:45.802071</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 169.632 
+L 405 169.632 
+L 405 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="table_1">
+    <g id="patch_2">
+     <path d="M 7.2 29.376 
+L 123.159375 29.376 
+M 123.159375 7.2 
+L 7.2 7.2 
+M 7.2 29.376 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.8; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_1">
+     <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="65.179688" y="20.885656" transform="rotate(-0 65.179688 20.885656)">Item</text>
+    </g>
+    <g id="patch_3">
+     <path d="M 123.159375 29.376 
+L 397.8 29.376 
+M 397.8 7.2 
+L 123.159375 7.2 
+M 123.159375 29.376 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.8; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_2">
+     <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="260.479688" y="20.886047" transform="rotate(-0 260.479688 20.886047)">Setting</text>
+    </g>
+    <g id="patch_4">
+     <path d="M 7.2 51.552 
+M 123.159375 51.552 
+M 123.159375 29.376 
+M 7.2 29.376 
+M 7.2 51.552 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_3">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="18.795938" y="43.062047" transform="rotate(-0 18.795938 43.062047)">Methods</text>
+    </g>
+    <g id="patch_5">
+     <path d="M 123.159375 51.552 
+M 397.8 51.552 
+M 397.8 29.376 
+M 123.159375 29.376 
+M 123.159375 51.552 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_4">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="260.479688" y="43.062047" transform="rotate(-0 260.479688 43.062047)">5; Basic NLJ baseline</text>
+    </g>
+    <g id="patch_6">
+     <path d="M 7.2 73.728 
+M 123.159375 73.728 
+M 123.159375 51.552 
+M 7.2 51.552 
+M 7.2 73.728 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_5">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="18.795938" y="65.238047" transform="rotate(-0 18.795938 65.238047)">Named conditions</text>
+    </g>
+    <g id="patch_7">
+     <path d="M 123.159375 73.728 
+M 397.8 73.728 
+M 397.8 51.552 
+M 123.159375 51.552 
+M 123.159375 73.728 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_6">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="260.479688" y="65.237656" transform="rotate(-0 260.479688 65.237656)">21</text>
+    </g>
+    <g id="patch_8">
+     <path d="M 7.2 95.904 
+M 123.159375 95.904 
+M 123.159375 73.728 
+M 7.2 73.728 
+M 7.2 95.904 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_7">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="18.795938" y="87.413656" transform="rotate(-0 18.795938 87.413656)">Repeats</text>
+    </g>
+    <g id="patch_9">
+     <path d="M 123.159375 95.904 
+M 397.8 95.904 
+M 397.8 73.728 
+M 123.159375 73.728 
+M 123.159375 95.904 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_8">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="260.479688" y="87.413656" transform="rotate(-0 260.479688 87.413656)">3</text>
+    </g>
+    <g id="patch_10">
+     <path d="M 7.2 118.08 
+M 123.159375 118.08 
+M 123.159375 95.904 
+M 7.2 95.904 
+M 7.2 118.08 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_9">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="18.795938" y="109.589656" transform="rotate(-0 18.795938 109.589656)">Runs</text>
+    </g>
+    <g id="patch_11">
+     <path d="M 123.159375 118.08 
+M 397.8 118.08 
+M 397.8 95.904 
+M 123.159375 95.904 
+M 123.159375 118.08 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_10">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="260.479688" y="109.589656" transform="rotate(-0 260.479688 109.589656)">315</text>
+    </g>
+    <g id="patch_12">
+     <path d="M 7.2 140.256 
+M 123.159375 140.256 
+M 123.159375 118.08 
+M 7.2 118.08 
+M 7.2 140.256 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_11">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="18.795938" y="131.766047" transform="rotate(-0 18.795938 131.766047)">Build</text>
+    </g>
+    <g id="patch_13">
+     <path d="M 123.159375 140.256 
+M 397.8 140.256 
+M 397.8 118.08 
+M 123.159375 118.08 
+M 123.159375 140.256 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_12">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="260.479688" y="131.766047" transform="rotate(-0 260.479688 131.766047)">Debug; profiling enabled</text>
+    </g>
+    <g id="patch_14">
+     <path d="M 7.2 162.432 
+L 123.159375 162.432 
+M 123.159375 140.256 
+M 7.2 140.256 
+M 7.2 162.432 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_13">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #263646" x="18.795938" y="153.942047" transform="rotate(-0 18.795938 153.942047)">Verification</text>
+    </g>
+    <g id="patch_15">
+     <path d="M 123.159375 162.432 
+L 397.8 162.432 
+M 397.8 140.256 
+M 123.159375 140.256 
+M 123.159375 162.432 
+" style="fill: #ffffff; stroke: #263646; stroke-width: 0.65; stroke-linejoin: miter"/>
+    </g>
+    <g id="text_14">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #263646" x="260.479688" y="153.942047" transform="rotate(-0 260.479688 153.942047)">Independent multiset and operator identity</text>
+    </g>
+   </g>
+  </g>
+ </g>
+</svg>

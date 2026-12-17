@@ -1,0 +1,7 @@
+﻿Item,Setting
+Methods,5; Basic NLJ baseline
+Named conditions,21
+Repeats,3
+Runs,315
+Build,Debug; profiling enabled
+Verification,Independent multiset and operator identity

@@ -1,0 +1,4 @@
+﻿Metric,Left 128 / Right 1024,Left 1024 / Right 128
+Inner scans,128,"1,024"
+Predicate comparisons,"131,072","131,072"
+Base-table reads,"14,735","1,824"

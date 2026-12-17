@@ -1,0 +1,5 @@
+﻿Object,Selected dependencies
+Catalog,BufferPool; LogManager
+BufferPool,Disk; LogManager
+LogManager,Disk; TransactionManager
+TransactionManager,LockManager

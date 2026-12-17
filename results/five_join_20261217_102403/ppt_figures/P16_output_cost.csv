@@ -1,0 +1,6 @@
+﻿Distribution,Output rows,Hash (ms),Indexed temp reads
+Disjoint,0,7.00,0
+Partial,256,8.69,256
+Unique,512,10.04,512
+Duplicates,"4,096",28.98,"4,096"
+Skewed,"168,202",880.84,"168,202"

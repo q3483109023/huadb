@@ -1,0 +1,6 @@
+﻿Algorithm,Reference reads,Measured reads,Difference
+Basic NLJ,"116,850","117,874","1,024"
+Block NLJ,"4,446","4,483",37
+Indexed NLJ,228,228,0
+Sort-Merge,228,228,0
+Hash Join,228,228,0

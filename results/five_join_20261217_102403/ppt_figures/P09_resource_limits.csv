@@ -1,0 +1,4 @@
+﻿Resource,Configuration,Meaning
+Page capacity,256 B; record limit 230 B,Stored record / page
+BufferPool,Configurable pages; LRU / CLOCK,Cached base-table pages
+Work memory,16 MiB default estimated cap,Per-operator tracked working set

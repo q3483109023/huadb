@@ -1,0 +1,161 @@
+{
+  "source_revision": "fa76dbe19fed784779a5289b32d65a6cdb57f602",
+  "source_sha256": {
+    "join_raw.csv": "a7f2363f4d317f384107934e5368520050601b38acd8be379f9ddc29ca36ae1e",
+    "join_summary.csv": "5769701a6fe3b358fdc213c4b36d1c84704c51bc37a2db5832172c37738dd4fc",
+    "COMPLETE.json": "ce09fd071efabbd0b5478e353b9337011d514232d1dd8f9e65ecbd7294379374"
+  },
+  "formats": [
+    "SVG editable text",
+    "PNG 300 dpi",
+    "CSV for tables"
+  ],
+  "labels": "English technical labels; Chinese narrative belongs in slides",
+  "figures": [
+    {
+      "name": "P03_module_scope",
+      "kind": "schematic",
+      "note": "Lab 1 and Lab 4 extensions; profiling spans execution and storage."
+    },
+    {
+      "name": "P04_engine_objects",
+      "kind": "schematic",
+      "note": "Ownership and selected constructor dependencies; arrows point from dependent to dependency; reverse references omitted."
+    },
+    {
+      "name": "P05_sql_execution",
+      "kind": "schematic",
+      "note": "Representative direct-scan join plan. Merge adds OrderBy on both inputs; optimizer is bypassed in benchmarks."
+    },
+    {
+      "name": "P06_nested_loop_order",
+      "kind": "schematic",
+      "note": "Calculated example: row-major Basic vs column-major Block, assuming one outer block. Cell numbers are evaluation order."
+    },
+    {
+      "name": "P07_temporary_index",
+      "kind": "schematic",
+      "note": "Query-local ordered index with symbolic file offsets, not persistent B+ tree pages."
+    },
+    {
+      "name": "P08_merge_hash",
+      "kind": "schematic",
+      "note": "In-memory sort and build/probe; duplicate keys retained. Hash map depicts logical entries, not physical bucket positions."
+    },
+    {
+      "name": "P09_executor_dispatch",
+      "kind": "schematic",
+      "note": "Planner selects physical operator; factory dispatches by operator type."
+    },
+    {
+      "name": "P10_profile_instrumentation",
+      "kind": "schematic",
+      "note": "Aggregate counters and query-level I/O deltas, not a chronological trace."
+    },
+    {
+      "name": "P11_correctness_protocol",
+      "kind": "schematic",
+      "note": "Independent Python oracle and physical operator identity checks on every run."
+    },
+    {
+      "name": "P12_scale_runtime",
+      "kind": "measured",
+      "note": "E1; unique keys, LRU 16 pages; median and min-max of three runs. Numeric x spacing, log y."
+    },
+    {
+      "name": "P12_runtime_table",
+      "kind": "table",
+      "note": "E1 1024 x 1024; sample SD is not a confidence interval."
+    },
+    {
+      "name": "P13_shared_behavior",
+      "kind": "table",
+      "note": "E1 1024 x 1024. Base-table reads exclude temporary records."
+    },
+    {
+      "name": "P13_working_set",
+      "kind": "measured",
+      "note": "E1 1024 x 1024; Basic not measured by this accounting, not zero memory."
+    },
+    {
+      "name": "A10_internal_operations",
+      "kind": "table",
+      "note": "Different operations are not equivalent units; dash means not applicable."
+    },
+    {
+      "name": "A11_theory_vs_measured",
+      "kind": "table",
+      "note": "Reference no-reuse model; excludes temporary I/O."
+    },
+    {
+      "name": "P14_block_io",
+      "kind": "measured",
+      "note": "E5 512 x 512; B is the block parameter, separate from BufferPool capacity."
+    },
+    {
+      "name": "P14_block_table",
+      "kind": "table",
+      "note": "E5; all have 262144 predicate comparisons."
+    },
+    {
+      "name": "P15_cache_effect",
+      "kind": "measured",
+      "note": "E4, LRU, 1024 x 1024. Log x/y; coincident read curves are expected."
+    },
+    {
+      "name": "P15_cache_basic",
+      "kind": "table",
+      "note": "E4 Basic NLJ; median."
+    },
+    {
+      "name": "A12_cache_policy",
+      "kind": "table",
+      "note": "Full E4 policy matrix; use CSV to select rows for a slide. No universal LRU/CLOCK ranking."
+    },
+    {
+      "name": "P16_distribution_runtime",
+      "kind": "measured",
+      "note": "E2 512 x 512, categorical dot plot, log y. Unique condition reused from E1."
+    },
+    {
+      "name": "P16_output_cost",
+      "kind": "table",
+      "note": "E2; output cardinality and skew vary jointly."
+    },
+    {
+      "name": "P17_build_side_memory",
+      "kind": "measured",
+      "note": "E3; smaller right input reduces estimated build-side working set."
+    },
+    {
+      "name": "P17_basic_asymmetry",
+      "kind": "table",
+      "note": "E3 Basic NLJ; same input cardinality product."
+    },
+    {
+      "name": "P18_comparison",
+      "kind": "table",
+      "note": "Current implementation scope, not an experimentally proven ranking of all conditions."
+    },
+    {
+      "name": "P09_resource_limits",
+      "kind": "table",
+      "note": "Source-based configuration; not process RSS."
+    },
+    {
+      "name": "P11_experiment_setup",
+      "kind": "table",
+      "note": "Formal archived experiment."
+    },
+    {
+      "name": "P03_lab_content",
+      "kind": "table",
+      "note": "Scope of course-final, not persistent B+ tree."
+    },
+    {
+      "name": "P04_dependencies",
+      "kind": "table",
+      "note": "Constructor dependencies; reverse references omitted."
+    }
+  ]
+}

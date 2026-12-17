@@ -1,0 +1,6 @@
+﻿Algorithm,Mechanism,Main extra resource,Supported join condition
+Basic NLJ,Pairwise predicate,Current input records,Inner; non-equality supported
+Block NLJ,Batch reuse,Outer record batch,Inner; non-equality supported
+Indexed NLJ,Ordered lookup,Temporary index and row file,Cross-input equality
+Sort-Merge,Sort then merge,Sorted input and duplicate run,Cross-input equality
+Hash Join,Build / probe,Right-side hash structure,Cross-input equality

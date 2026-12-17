@@ -1,0 +1,41 @@
+﻿Policy,Capacity,Algorithm,Base reads,Hit rate (%),Median (ms)
+lru,5,Basic NLJ,"117,874",89.895,5923.84
+lru,5,Block NLJ,"4,483",89.899,949.15
+lru,5,Indexed NLJ,228,89.982,36.05
+lru,5,Sort-Merge,228,89.982,32.72
+lru,5,Hash Join,228,89.982,20.58
+lru,16,Basic NLJ,"117,874",89.895,5760.62
+lru,16,Block NLJ,"4,483",89.899,933.49
+lru,16,Indexed NLJ,228,89.982,33.38
+lru,16,Sort-Merge,228,89.982,33.34
+lru,16,Hash Join,228,89.982,19.88
+lru,64,Basic NLJ,"117,874",89.895,5817.96
+lru,64,Block NLJ,"4,483",89.899,929.20
+lru,64,Indexed NLJ,228,89.982,34.36
+lru,64,Sort-Merge,228,89.982,33.62
+lru,64,Hash Join,228,89.982,20.09
+lru,256,Basic NLJ,228,99.980,5023.05
+lru,256,Block NLJ,228,99.486,890.75
+lru,256,Indexed NLJ,228,89.982,34.59
+lru,256,Sort-Merge,228,89.982,33.31
+lru,256,Hash Join,228,89.982,19.98
+clock,5,Basic NLJ,"117,874",89.895,5002.52
+clock,5,Block NLJ,"4,483",89.899,893.06
+clock,5,Indexed NLJ,228,89.982,31.49
+clock,5,Sort-Merge,228,89.982,31.85
+clock,5,Hash Join,228,89.982,17.93
+clock,16,Basic NLJ,"117,874",89.895,5007.53
+clock,16,Block NLJ,"4,483",89.899,894.98
+clock,16,Indexed NLJ,228,89.982,33.52
+clock,16,Sort-Merge,228,89.982,31.64
+clock,16,Hash Join,228,89.982,17.99
+clock,64,Basic NLJ,"117,874",89.895,5007.84
+clock,64,Block NLJ,"4,483",89.899,913.08
+clock,64,Indexed NLJ,228,89.982,31.76
+clock,64,Sort-Merge,228,89.982,31.68
+clock,64,Hash Join,228,89.982,18.52
+clock,256,Basic NLJ,228,99.980,4205.34
+clock,256,Block NLJ,228,99.486,855.09
+clock,256,Indexed NLJ,228,89.982,31.40
+clock,256,Sort-Merge,228,89.982,31.57
+clock,256,Hash Join,228,89.982,18.49

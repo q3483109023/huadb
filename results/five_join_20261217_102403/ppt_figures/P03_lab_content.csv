@@ -1,0 +1,6 @@
+﻿Lab,Implementation area
+Lab 1,"Pages, records, buffer management"
+Lab 2,"WAL, rollback, ARIES recovery"
+Lab 3,"MVCC, locks, transaction isolation"
+Lab 4,"Iterator execution, sorting, joins"
+Lab 5,"Predicate / join pushdown, join ordering"

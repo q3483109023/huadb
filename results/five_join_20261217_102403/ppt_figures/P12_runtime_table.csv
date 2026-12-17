@@ -1,0 +1,6 @@
+﻿Algorithm,Median (ms),Mean (ms),SD (ms),Speedup
+Basic NLJ,5850.19,5870.05,41.53,1.00x
+Block NLJ,938.38,939.28,6.26,6.23x
+Indexed NLJ,35.16,35.04,0.95,166.36x
+Sort-Merge,34.61,34.39,1.15,169.03x
+Hash Join,19.92,20.21,0.68,293.63x

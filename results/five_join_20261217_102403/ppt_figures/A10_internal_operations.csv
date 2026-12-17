@@ -1,0 +1,6 @@
+﻿Algorithm,Predicate / merge,Sort comparisons,Index comparisons,Hash calls,Hash equal,Temp R / W
+Basic NLJ,"1,048,576",-,-,-,-,0 / 0
+Block NLJ,"1,048,576",-,-,-,-,0 / 0
+Indexed NLJ,-,-,"26,809",-,-,"1,024 / 1,024"
+Sort-Merge,"7,166","20,059",-,-,-,0 / 0
+Hash Join,-,-,-,"2,048","1,024",0 / 0
