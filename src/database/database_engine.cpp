@@ -273,6 +273,11 @@ void DatabaseEngine::ExecuteSql(const std::string &sql, ResultWriter &writer, co
                 transaction_manager_->GetCidAndIncrement(xids_[&connection]), is_modification_sql);
 
             executor_context->profile_enabled = connection.profile_enabled_;
+            executor_context->work_mem_pages = connection.work_mem_pages_;
+            executor_context->join_block_pages = connection.join_block_pages_;
+            const auto buffer_before = buffer_pool_->GetStats();
+            const auto read_before = disk_->GetReadCount();
+            const auto write_before = disk_->GetWriteCount();
             const auto io_before = disk_->GetAccessCount();
             const auto started = std::chrono::steady_clock::now();
             // 根据查询上下文和查询计划，生成执行器
@@ -304,6 +309,25 @@ void DatabaseEngine::ExecuteSql(const std::string &sql, ResultWriter &writer, co
               }
               report += "disk accesses=" + std::to_string(disk_->GetAccessCount() - io_before) +
                   ", elapsed us=" + std::to_string(elapsed) + "\n";
+              const auto &m = executor_context->join_metrics;
+              const auto &b = buffer_pool_->GetStats();
+              report += "join metrics: comparisons=" + std::to_string(m.comparisons) +
+                  " blocks=" + std::to_string(m.blocks) + " inner_scans=" + std::to_string(m.inner_scans) +
+                  " build_rows=" + std::to_string(m.build_rows) + " probes=" + std::to_string(m.probes) +
+                  " matches=" + std::to_string(m.matches) + " sort_comparisons=" + std::to_string(m.sort_comparisons) +
+                  " work_peak_bytes=" + std::to_string(m.work_peak_bytes) +
+                  " index_key_comparisons=" + std::to_string(m.index_key_comparisons) +
+                  " hash_calls=" + std::to_string(m.hash_calls) +
+                  " hash_key_comparisons=" + std::to_string(m.hash_key_comparisons) +
+                  " temp_reads=" + std::to_string(m.temp_reads) + " temp_writes=" + std::to_string(m.temp_writes) +
+                  " temp_read_bytes=" + std::to_string(m.temp_read_bytes) +
+                  " temp_write_bytes=" + std::to_string(m.temp_write_bytes) + "\n";
+              report += "query io: hits=" + std::to_string(b.hits - buffer_before.hits) +
+                  " misses=" + std::to_string(b.misses - buffer_before.misses) +
+                  " evictions=" + std::to_string(b.evictions - buffer_before.evictions) +
+                  " dirty_writes=" + std::to_string(b.dirty_writes - buffer_before.dirty_writes) +
+                  " table_reads=" + std::to_string(disk_->GetReadCount() - read_before) +
+                  " table_writes=" + std::to_string(disk_->GetWriteCount() - write_before) + "\n";
               WriteOneCell(report, writer);
             }
           } catch (DbException &e) {
@@ -550,6 +574,16 @@ void DatabaseEngine::VariableSet(const Connection &connection, const VariableSet
       capacity = capacity * 10 + static_cast<size_t>(c - '0');
     }
     buffer_pool_->SetCapacity(capacity);
+  } else if (stmt.variable_ == "work_mem_pages" || stmt.variable_ == "join_block_pages") {
+    size_t pages = 0;
+    if (stmt.value_.empty()) throw DbException("Invalid work memory pages");
+    for (char c : stmt.value_) {
+      if (c < '0' || c > '9' || pages > 1048576) throw DbException("Invalid work memory pages");
+      pages = pages * 10 + static_cast<size_t>(c - '0');
+    }
+    if (pages < 3 || pages > 1048576) throw DbException("Work memory pages must be between 3 and 1048576");
+    if (stmt.variable_ == "work_mem_pages") connection.work_mem_pages_ = pages;
+    else connection.join_block_pages_ = pages;
   } else if (stmt.variable_ == "reset_buffer_stats") {
     if (!String2Bool(stmt.value_)) throw DbException("Use SET reset_buffer_stats = true");
     buffer_pool_->ResetStats();
@@ -581,6 +615,10 @@ void DatabaseEngine::VariableShow(const Connection &connection, const VariableSh
     result = buffer_pool_->GetStrategy();
   } else if (stmt.variable_ == "buffer_capacity") {
     result = std::to_string(buffer_pool_->GetCapacity());
+  } else if (stmt.variable_ == "work_mem_pages") {
+    result = std::to_string(connection.work_mem_pages_);
+  } else if (stmt.variable_ == "join_block_pages") {
+    result = std::to_string(connection.join_block_pages_);
   } else if (stmt.variable_ == "buffer_stats") {
     const auto &stats = buffer_pool_->GetStats();
     const auto total = stats.hits + stats.misses;
@@ -702,6 +740,10 @@ ForceJoin DatabaseEngine::String2ForceJoin(const std::string &str) {
     return ForceJoin::HASH;
   } else if (str == "merge") {
     return ForceJoin::MERGE;
+  } else if (str == "block") {
+    return ForceJoin::BLOCK;
+  } else if (str == "index") {
+    return ForceJoin::INDEX;
   } else {
     throw DbException("Unknown force join " + str);
   }

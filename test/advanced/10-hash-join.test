@@ -54,9 +54,8 @@ query
 select hash_empty.tag, hash_r.tag from hash_empty join hash_r on hash_empty.id=hash_r.id;
 ----
 
-query rowsort
+statement error
 select hash_l.tag, hash_r.tag from hash_l join hash_r on hash_l.id=hash_l.tag;
-----
 
 statement ok
 create table hash_num(k double);

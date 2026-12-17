@@ -11,6 +11,8 @@ enum class OperatorType {
   AGGREGATE,
   DELETE,
   FILTER,
+  BLOCKJOIN,
+  INDEXJOIN,
   HASHJOIN,
   INSERT,
   LIMIT,

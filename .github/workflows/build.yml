@@ -17,7 +17,7 @@ jobs:
         run: cmake --build build/debug --parallel 2
       - name: Test Labs 0–5
         run: make lab5
-      - name: Test advanced HashJoin and buffer capacity
+      - name: Test advanced joins and buffer capacity
         run: ./build/debug/bin/sqllogictest test/advanced/*.test
       - name: Audit committed benchmark data
         run: python3 scripts/audit_course_results.py
@@ -25,3 +25,7 @@ jobs:
         run: python3 scripts/verify_observability.py
       - name: Test buffer policies and workloads
         run: python3 scripts/compare_buffer_strategies.py
+      - name: Test five-way join correctness and robustness
+        run: python3 scripts/verify_five_joins.py
+      - name: Smoke-test five-way behavior experiment
+        run: python3 scripts/benchmark_five_joins.py --suite quick --repeats 1 --output /tmp/huadb-five-joins

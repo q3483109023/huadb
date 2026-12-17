@@ -1,6 +1,7 @@
 #include "executors/hash_join_executor.h"
 
 #include <cmath>
+#include "executors/join_support.h"
 
 #include "common/exceptions.h"
 
@@ -8,7 +9,8 @@ namespace huadb {
 
 HashJoinExecutor::HashJoinExecutor(ExecutorContext &context, std::shared_ptr<const HashJoinOperator> plan,
                                    std::shared_ptr<Executor> left, std::shared_ptr<Executor> right)
-    : Executor(context, {std::move(left), std::move(right)}), plan_(std::move(plan)) {}
+    : Executor(context, {std::move(left), std::move(right)}), plan_(std::move(plan)),
+      buckets_(0, CountHash{&context}, CountEqual{&context}) {}
 
 std::optional<HashJoinExecutor::Key> HashJoinExecutor::MakeKey(const Value &value) {
   if (value.IsNull()) return std::nullopt;
@@ -33,10 +35,16 @@ void HashJoinExecutor::Init() {
   buckets_.clear();
   children_[0]->Init();
   children_[1]->Init();
-  // Build on the right input; keep all duplicate keys, not only the last tuple.
+  ++context_.join_metrics.inner_scans;
+  size_t work = 0;
   while (auto record = children_[1]->Next()) {
     auto key = MakeKey(plan_->right_key_->Evaluate(record));
-    if (key) buckets_[*key].push_back(std::move(record));
+    if (key) {
+      work += RecordWorkBytes(*record) + KeyWorkBytes(*key) + 4 * sizeof(void *);
+      context_.CheckWork(work);
+      buckets_[*key].push_back(std::move(record));
+      ++context_.join_metrics.build_rows;
+    }
   }
 }
 
@@ -44,9 +52,8 @@ std::shared_ptr<Record> HashJoinExecutor::Next() {
   // Probe the left input lazily. The build table is immutable until the next Init.
   while (true) {
     if (matches_ && match_pos_ < matches_->size()) {
-      auto joined = std::make_shared<Record>(*current_left_);
-      joined->Append(*(*matches_)[match_pos_++]);
-      return joined;
+      ++context_.join_metrics.matches;
+      return JoinRecords(*current_left_, *(*matches_)[match_pos_++]);
     }
     matches_ = nullptr;
     match_pos_ = 0;
@@ -54,6 +61,7 @@ std::shared_ptr<Record> HashJoinExecutor::Next() {
     if (!current_left_) return nullptr;
     const auto key = MakeKey(plan_->left_key_->Evaluate(current_left_));
     if (!key) continue;
+    ++context_.join_metrics.probes;
     const auto it = buckets_.find(*key);
     if (it != buckets_.end()) matches_ = &it->second;
   }

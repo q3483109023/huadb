@@ -72,6 +72,7 @@ void Disk::CloseFile(const std::string &path) { hashmap_.erase(path); }
 void Disk::ReadPage(const std::string &path, pageid_t page_id, char *data) {
   if (GetOid(path).first != SYSTEM_DATABASE_OID) {
     access_count_++;
+    ++read_count_;
   }
   if (hashmap_.count(path) == 0) {
     OpenFile(path);
@@ -100,6 +101,7 @@ void Disk::WritePage(const std::string &path, pageid_t page_id, const char *data
   }
   if (GetOid(path).first != SYSTEM_DATABASE_OID) {
     access_count_++;
+    ++write_count_;
   }
   auto &fs = hashmap_[path];
   fs.clear();

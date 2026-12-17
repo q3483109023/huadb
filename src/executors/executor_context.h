@@ -1,6 +1,9 @@
 #pragma once
 
 #include <string>
+#include <algorithm>
+#include "common/constants.h"
+#include "common/exceptions.h"
 #include <vector>
 #include <unordered_map>
 
@@ -10,6 +13,12 @@
 
 namespace huadb {
 
+struct JoinMetrics {
+  size_t comparisons = 0, blocks = 0, inner_scans = 0, build_rows = 0, probes = 0;
+  size_t matches = 0, sort_comparisons = 0, work_peak_bytes = 0;
+  size_t index_key_comparisons = 0, hash_calls = 0, hash_key_comparisons = 0;
+  size_t temp_reads = 0, temp_writes = 0, temp_read_bytes = 0, temp_write_bytes = 0;
+};
 struct ExecutionStat {
   std::string name;
   size_t init_calls = 0, next_calls = 0, output_rows = 0;
@@ -39,6 +48,14 @@ class ExecutorContext {
   cid_t GetCid() const { return cid_; }
   bool IsModificationSql() const { return is_modification_sql_; }
 
+  // Per-operator accounting budget, not process RSS. B-2 block pages hold outer rows.
+  size_t work_mem_pages = 65536, join_block_pages = 5;
+  JoinMetrics join_metrics;
+  void CheckWork(size_t bytes) {
+    if (bytes > work_mem_pages * DB_PAGE_SIZE)
+      throw DbException("join/sort work memory exceeded (no external spill for this algorithm)");
+    join_metrics.work_peak_bytes = std::max(join_metrics.work_peak_bytes, bytes);
+  }
   bool profile_enabled = false;
   std::vector<ExecutionStat> profile;
   std::unordered_map<const void *, size_t> profile_ids;

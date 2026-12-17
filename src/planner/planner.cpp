@@ -511,8 +511,13 @@ std::shared_ptr<Operator> Planner::PlanExpressionList(const ExpressionListRef &r
 std::shared_ptr<Operator> Planner::PlanCrossJoin(const CrossJoinRef &ref) {
   auto left = PlanTableRef(*ref.left_);
   auto right = PlanTableRef(*ref.right_);
-  return std::make_shared<NestedLoopJoinOperator>(GetJoinColumnList(*left, *right), std::move(left), std::move(right),
-                                                  std::make_shared<Const>(Value(true)));
+  if (force_join_ != ForceJoin::NONE && force_join_ != ForceJoin::BLOCK)
+    throw DbException("Forced merge/hash/index join requires explicit equality JOIN");
+  auto columns = GetJoinColumnList(*left, *right);
+  auto plan = std::make_shared<NestedLoopJoinOperator>(std::move(columns), std::move(left), std::move(right),
+                                                      std::make_shared<Const>(Value(true)));
+  if (force_join_ == ForceJoin::BLOCK) plan->type_ = OperatorType::BLOCKJOIN;
+  return plan;
 }
 
 std::shared_ptr<Operator> Planner::PlanJoin(const JoinRef &ref) {
@@ -520,8 +525,13 @@ std::shared_ptr<Operator> Planner::PlanJoin(const JoinRef &ref) {
   auto right = PlanTableRef(*ref.right_);
   const auto join_condition = PlanExpression(*ref.condition_, {left, right});
 
-  if (force_join_ != ForceJoin::NONE && ref.join_type_ != JoinType::INNER) {
-    throw DbException("Forced merge/hash join supports INNER JOIN only");
+  if (ref.join_type_ != JoinType::INNER)
+    throw DbException("This teaching kernel supports INNER JOIN only");
+  if (force_join_ == ForceJoin::BLOCK) {
+    auto plan = std::make_shared<NestedLoopJoinOperator>(GetJoinColumnList(*left, *right), left, right,
+                                                        join_condition, ref.join_type_);
+    plan->type_ = OperatorType::BLOCKJOIN;
+    return plan;
   }
   if (force_join_ != ForceJoin::NONE &&
       join_condition->GetExprType() == OperatorExpressionType::COMPARISON) {
@@ -538,12 +548,13 @@ std::shared_ptr<Operator> Planner::PlanJoin(const JoinRef &ref) {
         const auto numeric = [](Type t) { return t == Type::INT || t == Type::DOUBLE; };
         const bool comparable = (numeric(lt) && numeric(rt)) ||
                                 (TypeUtil::IsString(lt) && TypeUtil::IsString(rt));
-        if (force_join_ == ForceJoin::HASH && comparable) {
-          return std::make_shared<HashJoinOperator>(GetJoinColumnList(*left, *right), left, right,
-                                                     left_key, right_key, ref.join_type_);
+        if ((force_join_ == ForceJoin::HASH || force_join_ == ForceJoin::INDEX) && comparable) {
+          auto plan = std::make_shared<HashJoinOperator>(GetJoinColumnList(*left, *right), left, right,
+                                                         left_key, right_key, ref.join_type_);
+          if (force_join_ == ForceJoin::INDEX) plan->type_ = OperatorType::INDEXJOIN;
+          return plan;
         }
-        // Existing sort/merge comparator requires identical key types.
-        if (force_join_ == ForceJoin::MERGE && comparable && lt == rt) {
+        if (force_join_ == ForceJoin::MERGE && comparable) {
           auto column_list = GetJoinColumnList(*left, *right);
           auto left_column_list = std::make_shared<ColumnList>(left->OutputColumns());
           auto right_column_list = std::make_shared<ColumnList>(right->OutputColumns());
@@ -561,6 +572,8 @@ std::shared_ptr<Operator> Planner::PlanJoin(const JoinRef &ref) {
       }
     }
   }
+  if (force_join_ != ForceJoin::NONE)
+    throw DbException("Forced merge/hash/index join requires a supported cross-relation equality key");
   auto column_list = GetJoinColumnList(*left, *right);
   return std::make_shared<NestedLoopJoinOperator>(std::move(column_list), std::move(left), std::move(right),
                                                   std::move(join_condition), ref.join_type_);

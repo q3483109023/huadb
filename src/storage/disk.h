@@ -34,6 +34,8 @@ class Disk {
   void WriteLog(uint32_t offset, uint32_t count, const char *data);
 
   uint32_t GetAccessCount() const;
+  uint64_t GetReadCount() const { return read_count_; }
+  uint64_t GetWriteCount() const { return write_count_; }
 
   static std::string GetFilePath(oid_t db_oid, oid_t table_oid);
 
@@ -42,6 +44,7 @@ class Disk {
   std::unordered_map<std::string, std::fstream> hashmap_;  // 文件路径到 fstream 的映射表
   std::fstream log_fs_;
 
+  uint64_t read_count_ = 0, write_count_ = 0;
   uint32_t access_count_ = 0;  // 磁盘访问次数
   uint32_t log_segments = 0;   // 日志段数
 };

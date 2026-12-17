@@ -23,7 +23,21 @@ class HashJoinExecutor : public Executor {
   using Bucket = std::vector<std::shared_ptr<Record>>;
   static std::optional<Key> MakeKey(const Value &value);
   std::shared_ptr<const HashJoinOperator> plan_;
-  std::unordered_map<Key, Bucket> buckets_;
+  struct CountHash {
+    ExecutorContext *context;
+    size_t operator()(const Key &key) const {
+      ++context->join_metrics.hash_calls;
+      return std::hash<Key>{}(key);
+    }
+  };
+  struct CountEqual {
+    ExecutorContext *context;
+    bool operator()(const Key &a, const Key &b) const {
+      ++context->join_metrics.hash_key_comparisons;
+      return a == b;
+    }
+  };
+  std::unordered_map<Key, Bucket, CountHash, CountEqual> buckets_;
   std::shared_ptr<Record> current_left_;
   const Bucket *matches_ = nullptr;
   size_t match_pos_ = 0;

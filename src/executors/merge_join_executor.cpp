@@ -1,86 +1,50 @@
 #include "executors/merge_join_executor.h"
-
 namespace huadb {
-
-MergeJoinExecutor::MergeJoinExecutor(ExecutorContext &context, std::shared_ptr<const MergeJoinOperator> plan,
-                                     std::shared_ptr<Executor> left, std::shared_ptr<Executor> right)
+MergeJoinExecutor::MergeJoinExecutor(ExecutorContext &context,
+    std::shared_ptr<const MergeJoinOperator> plan,
+    std::shared_ptr<Executor> left, std::shared_ptr<Executor> right)
     : Executor(context, {std::move(left), std::move(right)}), plan_(std::move(plan)) {}
-
 void MergeJoinExecutor::Init() {
-  children_[0]->Init();
-  children_[1]->Init();
-  results_.clear();
-  next_result_ = 0;
-  materialized_ = false;
+  if (plan_->join_type_ != JoinType::INNER) throw DbException("MergeJoin supports INNER JOIN only");
+  children_[0]->Init(); children_[1]->Init();
+  left_.reset(); right_.reset(); group_.clear(); group_key_.reset();
+  match_pos_ = 0; started_ = false; ++context_.join_metrics.inner_scans;
 }
-
 std::shared_ptr<Record> MergeJoinExecutor::Next() {
-  if (!materialized_) {
-    std::vector<std::shared_ptr<Record>> left_records;
-    std::vector<std::shared_ptr<Record>> right_records;
-    while (auto record = children_[0]->Next()) {
-      left_records.push_back(std::move(record));
-    }
-    while (auto record = children_[1]->Next()) {
-      right_records.push_back(std::move(record));
-    }
-
-    // Merge the two sorted streams. For a duplicate key, collect the complete
-    // run on both sides and emit its Cartesian product (many-to-many matches).
-    size_t left_pos = 0;
-    size_t right_pos = 0;
-    while (left_pos < left_records.size() && right_pos < right_records.size()) {
-      const Value left_key = plan_->left_key_->Evaluate(left_records[left_pos]);
-      const Value right_key = plan_->right_key_->Evaluate(right_records[right_pos]);
-      if (left_key.IsNull()) {
-        ++left_pos;
-        continue;
-      }
-      if (right_key.IsNull()) {
-        ++right_pos;
-        continue;
-      }
-      if (left_key.Less(right_key)) {
-        ++left_pos;
-        continue;
-      }
-      if (right_key.Less(left_key)) {
-        ++right_pos;
-        continue;
-      }
-
-      const size_t left_begin = left_pos;
-      const size_t right_begin = right_pos;
-      while (left_pos < left_records.size()) {
-        const Value key = plan_->left_key_->Evaluate(left_records[left_pos]);
-        if (key.IsNull() || !key.Equal(left_key)) {
-          break;
+  if (!started_) { left_ = children_[0]->Next(); right_ = children_[1]->Next(); started_ = true; }
+  while (left_) {
+    auto lk = NormalizeJoinKey(plan_->left_key_->Evaluate(left_));
+    if (!lk) { left_ = children_[0]->Next(); continue; }
+    if (group_key_) {
+      ++context_.join_metrics.comparisons;
+      if (*lk == *group_key_) {
+        if (match_pos_ < group_.size()) {
+          ++context_.join_metrics.matches;
+          return JoinRecords(*left_, *group_[match_pos_++]);
         }
-        ++left_pos;
+        match_pos_ = 0; left_ = children_[0]->Next(); continue;
       }
-      while (right_pos < right_records.size()) {
-        const Value key = plan_->right_key_->Evaluate(right_records[right_pos]);
-        if (key.IsNull() || !key.Equal(right_key)) {
-          break;
-        }
-        ++right_pos;
-      }
-
-      for (size_t i = left_begin; i < left_pos; ++i) {
-        for (size_t j = right_begin; j < right_pos; ++j) {
-          auto joined = std::make_shared<Record>(*left_records[i]);
-          joined->Append(*right_records[j]);
-          results_.push_back(std::move(joined));
-        }
-      }
+      group_.clear(); group_key_.reset(); match_pos_ = 0;
     }
-    materialized_ = true;
+    if (!right_) return nullptr;
+    auto rk = NormalizeJoinKey(plan_->right_key_->Evaluate(right_));
+    if (!rk) { right_ = children_[1]->Next(); continue; }
+    ++context_.join_metrics.comparisons;
+    if (*lk < *rk) { left_ = children_[0]->Next(); continue; }
+    ++context_.join_metrics.comparisons;
+    if (*rk < *lk) { right_ = children_[1]->Next(); continue; }
+    group_key_ = *rk;
+    size_t work = KeyWorkBytes(*rk);
+    while (right_) {
+      rk = NormalizeJoinKey(plan_->right_key_->Evaluate(right_));
+      ++context_.join_metrics.comparisons;
+      if (!rk || *rk != *group_key_) break;
+      work += RecordWorkBytes(*right_);
+      context_.CheckWork(work);
+      group_.push_back(std::move(right_));
+      right_ = children_[1]->Next();
+    }
   }
-
-  if (next_result_ >= results_.size()) {
-    return nullptr;
-  }
-  return results_[next_result_++];
+  return nullptr;
 }
-
 }  // namespace huadb

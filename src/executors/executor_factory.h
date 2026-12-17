@@ -3,6 +3,8 @@
 #include <memory>
 
 #include "executors/aggregate_executor.h"
+#include "executors/block_join_executor.h"
+#include "executors/indexed_join_executor.h"
 #include "executors/delete_executor.h"
 #include "executors/executor.h"
 #include "executors/executor_context.h"
@@ -83,6 +85,18 @@ class ExecutorFactory {
       case OperatorType::VALUES: {
         auto values_operator = std::dynamic_pointer_cast<const ValuesOperator>(plan);
         return std::make_unique<ValuesExecutor>(context, std::move(values_operator));
+      }
+      case OperatorType::BLOCKJOIN: {
+        auto op = std::dynamic_pointer_cast<const NestedLoopJoinOperator>(plan);
+        auto left = CreateExecutor(context, plan->GetChildren()[0]);
+        auto right = CreateExecutor(context, plan->GetChildren()[1]);
+        return std::make_unique<BlockNestedLoopJoinExecutor>(context, op, std::move(left), std::move(right));
+      }
+      case OperatorType::INDEXJOIN: {
+        auto op = std::dynamic_pointer_cast<const HashJoinOperator>(plan);
+        auto left = CreateExecutor(context, plan->GetChildren()[0]);
+        auto right = CreateExecutor(context, plan->GetChildren()[1]);
+        return std::make_unique<IndexedNestedLoopJoinExecutor>(context, op, std::move(left), std::move(right));
       }
       case OperatorType::NESTEDLOOP: {
         auto nested_loop_operator = std::dynamic_pointer_cast<const NestedLoopJoinOperator>(plan);

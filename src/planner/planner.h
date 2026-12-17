@@ -57,7 +57,7 @@ class JoinRef;
 class ColumnValue;
 enum class AggregateType;
 
-enum class ForceJoin { NONE, MERGE, HASH };
+enum class ForceJoin { NONE, MERGE, HASH, BLOCK, INDEX };
 
 class Planner {
  public:
